@@ -15,6 +15,7 @@
 </head>
 <body>
 <title>Трекер HYROX</title>
+<meta name="claude:search" content="Личный трекер тренировок на телефон: план на сегодня, 12 недель «зал + джиу-джитсу», запись подходов и весов с таймером отдыха, питание, вода и вес, прогресс. Тёмное приложение с четырьмя вкладками внизу.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -25,7 +26,7 @@
 <style>
 /* Layout: тёмное приложение под одну руку. Четыре раздела внизу: Сегодня, План, Питание, Прогресс.
    Главный экран отвечает на один вопрос — что делать сегодня. Цвета: тренировка — оранжево-красный,
-   бег — голубой, питание — янтарный, восстановление и план — зелёный. */
+   джиу-джитсу — фиолетовый, бег — голубой, питание — янтарный, восстановление и план — зелёный. */
 :root{
   color-scheme:dark;
   --bg:#0A0C0F;
@@ -38,6 +39,7 @@
   --run:#29C3FF;
   --food:#FFB21E;
   --rec:#3BDB8E;
+  --bjj:#A98BFF;
   --danger:#FF4D5E;
   --on-accent:#0A0C0F;
   --font-display:"Unbounded","Arial Black",system-ui,sans-serif;
@@ -86,7 +88,7 @@ body.has-timer .app{padding-bottom:calc(170px + env(safe-area-inset-bottom,0px))
 .mid{font-family:var(--font-display);font-weight:700;font-size:19px;line-height:1.1;font-variant-numeric:tabular-nums}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px;background:var(--raised);color:var(--ink)}
 .pill.sc{background:color-mix(in srgb,var(--sc) 18%,transparent);color:var(--sc)}
-.t-train{--sc:var(--train)} .t-run{--sc:var(--run)} .t-food{--sc:var(--food)} .t-rec{--sc:var(--rec)} .t-muted{--sc:var(--muted)}
+.t-train{--sc:var(--train)} .t-run{--sc:var(--run)} .t-food{--sc:var(--food)} .t-rec{--sc:var(--rec)} .t-muted{--sc:var(--muted)} .t-bjj{--sc:var(--bjj)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 18px;border-radius:14px;border:0;background:var(--sc,var(--ink));color:var(--on-accent);font-weight:600;font-size:16px}
 .btn.full{width:100%}
 .btn.ghost{background:var(--raised);color:var(--ink);border:1px solid var(--line)}
@@ -134,7 +136,7 @@ textarea.in{min-height:70px;resize:vertical}
 .tl-w{min-width:0}
 .tl-w b{font-weight:600}
 .tl-w .d{font-size:13px;color:var(--muted)}
-.tl-r.k-train .tl-t{color:var(--train)} .tl-r.k-run .tl-t{color:var(--run)} .tl-r.k-work .tl-t,.tl-r.k-study .tl-t{color:var(--ink)} .tl-r.k-food .tl-t{color:var(--food)}
+.tl-r.k-bjj .tl-t{color:var(--bjj)} .tl-r.k-train .tl-t{color:var(--train)} .tl-r.k-run .tl-t{color:var(--run)} .tl-r.k-work .tl-t,.tl-r.k-study .tl-t{color:var(--ink)} .tl-r.k-food .tl-t{color:var(--food)}
 .tl-r.past{opacity:.45}
 .tl-r.now{background:var(--raised);border-radius:12px;margin:2px -8px;padding-left:8px;padding-right:8px;border-top-color:transparent}
 .tl-r.now + .tl-r{border-top-color:transparent}
@@ -261,6 +263,7 @@ textarea.in{min-height:70px;resize:vertical}
 .toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top,0px));z-index:60;background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:90vw}
 .shrow{display:grid;grid-template-columns:28px minmax(0,1fr) 10px minmax(0,1fr);gap:8px;align-items:center}
 .shrow select.in{min-height:42px;padding:6px 8px}
+.tips{margin:4px 0 0;padding-left:18px;font-size:14px;display:grid;gap:6px}
 .exd{margin-top:12px;border-top:1px solid var(--line);padding-top:6px}
 .exd summary{cursor:pointer;font-weight:600;font-size:14.5px;padding:8px 0;list-style:none}
 .exd summary::-webkit-details-marker{display:none}
@@ -321,28 +324,22 @@ var ICON={
 };
 
 /* ================= Программа (конфигурация) ================= */
-var START=new Date(2026,10,9);
-var BLOCKS={1:'Техника и база',2:'Объём',3:'Сила'};
+/* План «зал + джиу-джитсу» с 28 декабря 2026. Неделя 21–27 декабря — переходная. HYROX на паузе. */
+var START=new Date(2026,11,28),PLAN_FROM='2026-12-21';
+var BLOCKS={1:'Вход и техника',2:'Объём',3:'Сила'};
 var WEEKS=[
-  {n:1,blk:1,label:'Тест и пристрелка',rir:'3'},{n:2,blk:1,label:'Нагрузка',rir:'2'},{n:3,blk:1,label:'Нагрузка',rir:'2'},{n:4,blk:1,dl:true,label:'Облегчённая и тест',rir:'4'},
-  {n:5,blk:2,label:'Нагрузка',rir:'2'},{n:6,blk:2,label:'Нагрузка',rir:'1–2'},{n:7,blk:2,label:'Нагрузка',rir:'1–2'},{n:8,blk:2,dl:true,label:'Облегчённая',rir:'4'},
-  {n:9,blk:3,label:'Нагрузка',rir:'2'},{n:10,blk:3,label:'Нагрузка',rir:'1–2'},{n:11,blk:3,label:'Нагрузка',rir:'1'},{n:12,blk:3,dl:true,label:'Облегчённая и тесты',rir:'4'}
+  {n:1,blk:1,label:'Мягкий вход',rir:'3'},{n:2,blk:1,label:'Нагрузка',rir:'2–3'},{n:3,blk:1,label:'Нагрузка',rir:'2'},{n:4,blk:1,dl:true,label:'Облегчённая',rir:'4'},
+  {n:5,blk:2,label:'Нагрузка',rir:'2'},{n:6,blk:2,label:'Нагрузка',rir:'2'},{n:7,blk:2,label:'Нагрузка',rir:'1–2'},{n:8,blk:2,dl:true,label:'Облегчённая',rir:'4'},
+  {n:9,blk:3,label:'Нагрузка',rir:'2'},{n:10,blk:3,label:'Нагрузка',rir:'2'},{n:11,blk:3,label:'Нагрузка',rir:'1–2'},{n:12,blk:3,dl:true,label:'Облегчённая и проверка',rir:'4'}
 ];
-/* Бег — раз в неделю, в воскресенье: на другие дни нет времени. Вторник первой недели — начальный тест. */
+/* Бег — по желанию, в воскресенье: поддержать выносливость, пока HYROX на паузе */
 var RUN={
-  1:{tue:['test','Начальный тест вместо пробежки'],sun:['rw','6 × (2 мин бег + 1 мин шаг)']},
-  2:{sun:['rw','6 × (3 мин бег + 1 мин шаг)']},
-  3:{sun:['rw','5 × (4 мин бег + 1 мин шаг), в конце 4 ускорения по 15 с']},
-  4:{sun:['test','Тест: 3 км на дорожке']},
-  5:{sun:['rw','4 × (6 мин бег + 1 мин шаг)']},
-  6:{sun:['rw','3 × (8 мин бег + 1 мин шаг)']},
-  7:{sun:['rw','2 × (12 мин бег + 1 мин шаг)']},
-  8:{sun:['easy','20 мин без остановки, легко']},
-  9:{sun:['easy','25 мин без остановки']},
-  10:{sun:['easy','30 мин без остановки']},
-  11:{sun:['tempo','35 мин: 25 мин легко, последние 10 мин чуть быстрее']},
-  12:{sun:['test','Тест: 5 км на дорожке']}
+  1:{sun:['easy','20 мин легко, можно с шагом']},2:{sun:['easy','20 мин легко']},3:{sun:['easy','25 мин легко']},4:{sun:['easy','20 мин легко']},
+  5:{sun:['easy','25 мин легко']},6:{sun:['easy','25 мин легко']},7:{sun:['easy','30 мин легко']},8:{sun:['easy','20 мин легко']},
+  9:{sun:['easy','30 мин легко']},10:{sun:['easy','30 мин легко']},11:{sun:['easy','30 мин легко']},12:{sun:['easy','20 мин легко']}
 };
+/* Праздники в Польше: зал и клуб могут работать иначе */
+var HOL={'2026-12-24':'Сочельник: проверь часы работы зала.','2026-12-25':'Рождество: зал, скорее всего, закрыт.','2026-12-26':'Второй день Рождества: зал, скорее всего, закрыт.','2027-01-01':'Новый год: зал, скорее всего, закрыт.','2027-01-06':'Три короля, выходной: занятие могут отменить — уточни в клубе.'};
 var RUNTYPES={rw:'Бег + шаг',easy:'Лёгкий',int:'Интервалы',tempo:'Темп',test:'Тест',ctrl:'Контрольный',long:'Длинный'};
 
 var EX={
@@ -369,6 +366,8 @@ var EX={
   condC1:{name:'Кардио: круг 12 минут',inc:0,start:'усилие 6–7 из 10',why:'Знакомство со станциями HYROX в спокойном темпе.',steps:['3 круга, между кругами 1 минута:','SkiErg 300 м;','фермерская прогулка 40 м, 2 × 20–24 кг;','гребля 300 м.'],mistakes:['Гонка на рекорд: здесь важны техника и ровный пульс.']},
   condC2:{name:'HYROX-блок: броски мяча + гребля',inc:0,start:'мяч 6 кг',why:'В гонке 100 бросков мяча. Начинаем с малого объёма и следим за плечом.',steps:['Подход: 10 бросков мяча в цель на 3 м, сразу гребля 250 м.','Между подходами 1 минута.','Бросок: присед до параллели, вставая — толкаешь мяч ногами и руками.'],mistakes:['Бросок одними руками, без ног.'],warn:'Плечо болит сильнее 2 из 10 — вместо бросков 10 приседаний с мячом у груди.'},
   condC3:{name:'HYROX-блок: броски мяча + гребля',inc:0,start:'мяч 6 кг',why:'Больше бросков подряд и гребля длиннее — ближе к гонке.',steps:['Подход: 15 бросков мяча в цель на 3 м, сразу гребля 300 м.','Между подходами 1 минута.','Подходы одинаковые по времени: держи ровный темп.'],mistakes:['Длинные паузы внутри 15 бросков: лучше две короткие по 3 секунды.'],warn:'Плечо болит сильнее 2 из 10 — вместо бросков 15 приседаний с мячом у груди.'},
+  neck:{name:'Изометрия шеи',inc:0,start:'сопротивление рукой',why:'На ковре шея всё время держит нагрузку. Укрепляем её без движения и без риска.',steps:['Сядь ровно, взгляд прямо, подбородок чуть к себе.','Упрись ладонью в лоб и дави головой в ладонь. Голова не двигается.','15 секунд на каждую сторону: вперёд, назад, влево, вправо.','Усилие около 50%, дыши ровно.'],mistakes:['Рывок в начале: наращивай усилие 2–3 секунды.','Задержка дыхания.'],warn:'Борцовский мост и качание шеи с весом пока не делай. Прострел в руку, онемение или головокружение — прекращай сразу.'},
+  sledfast:{name:'Толкание саней, быстро',inc:5,start:'сани + 20–40 кг',why:'Твой любимый финиш. В санях нет опускания веса, поэтому мышцы почти не болят и к среде ноги свежие.',steps:['Руки прямые, корпус под 45°, спина ровная.','Толкай быстро, мелкими шагами, 20 м без остановки.','Каждый отрезок — одна и та же скорость.'],mistakes:['Слишком большой вес: сани должны ехать быстро.','Длинные шаги.']},
   rdl:{name:'Румынская тяга с гантелями',inc:2,start:'2 × 20–24 кг',why:'Учит наклону с ровной спиной.',steps:['Колени слегка согнуты, угол не меняется.','Таз назад, гантели вдоль ног.','До середины голени или сильного натяжения.','Вставай, подавая таз вперёд.'],mistakes:['Приседание вместо наклона.','Круглая спина.']},
   trap:{name:'Тяга в трэп-грифе',inc:5,start:'50–60 кг на технику',why:'Главное тяговое упражнение, бережное к позвоночнику.',steps:['Ручки на линии середины стопы.','Спина ровная, грудь вперёд.','Вдох животом, выбери слабину.','Толкай пол ногами, таз и плечи вместе.','Опускай под контролем, каждый повтор с пола.'],mistakes:['Круглая спина.','Рывок руками.'],warn:'Раз в неделю снимай подход сзади: таз не должен уходить в сторону.'},
   pulldown:{name:'Тяга верхнего блока узким хватом',inc:2.5,start:'45–55 кг',why:'Объём для широчайших.',steps:['V-рукоять, корпус чуть отклонён.','Начни с опускания лопаток.','Тяни к верху груди.'],mistakes:['Раскачка.']},
@@ -390,47 +389,48 @@ var EX={
   cablecurl:{name:'Сгибания на нижнем блоке',inc:2.5,start:'15–20 кг',why:'Бицепс.',steps:['Локти прижаты.'],mistakes:['Локти вперёд.']},
   triceps:{name:'Разгибания на блоке с канатом',inc:2.5,start:'20–25 кг',why:'Трицепс без нагрузки на плечо.',steps:['Локти прижаты, разведи канат внизу.'],mistakes:['Локти двигаются.']},
   calf:{name:'Подъёмы на носки стоя',inc:5,start:'вес на 15 повторов',why:'Икры и ахилл для бега.',steps:['Пятки максимально вниз, пауза.','Вверх до конца, пауза.'],mistakes:['Пружинящие повторы.']},
-  sledpush:{name:'Толкание саней',inc:10,start:'сани + 40–60 кг',why:'Станция HYROX: 152 кг вместе с санями, 50 м.',steps:['Корпус под 45°.','Мелкие мощные шаги.','Толкай без остановок.'],mistakes:['Длинные шаги.']},
+  sledpush:{name:'Толкание саней',inc:10,start:'сани + 40–60 кг',why:'Сила ног и выносливость без болезненности на следующий день. На борьбе это проходы и давление сверху.',steps:['Корпус под 45°.','Мелкие мощные шаги.','Толкай без остановок.'],mistakes:['Длинные шаги.']},
   sledpull:{name:'Тяга саней канатом',inc:10,start:'сани + 20–40 кг',why:'Станция HYROX: 103 кг вместе с санями, 50 м.',steps:['Корпус отклонён, колени согнуты.','Тяни перехватами ногами и спиной.'],mistakes:['Тяга одними руками.']},
   deadbug:{name:'Мёртвый жук',inc:0,start:'свой вес',why:'Пресс, который держит поясницу.',steps:['Поясница прижата к полу.','Опускай противоположные руку и ногу.'],mistakes:['Поясница отрывается.']},
   kneeraise:{name:'Подъёмы коленей в висе',inc:0,start:'свой вес',why:'Пресс и хват.',steps:['Плечи активные.','Колени к груди без раскачки.'],mistakes:['Раскачка.']}
 };
 
+/* Две силовые на всё тело. Понедельник — за 2 дня до джиу-джитсу: мало повторов на ноги, без долгих опусканий.
+   Суббота — дальше всего от среды: здесь основной объём на ноги. Сани — в конце обеих тренировок. */
 var SESS={
-  A:{title:'Присед и жим',slots:[
-    {exBy:{b1:'goblet',b2:'hack',b3:'hack'},sets:{b1:'3 × 8–10',b2:'4 × 8–10',b3:'4 × 5–6'},rest:{b1:'2 мин',b2:'2–2,5 мин',b3:'3 мин'}},
-    {ex:'bench',sets:{b1:'3 × 6–8',b2:'4 × 6–8',b3:'4 × 5–6'},rest:{b1:'2–2,5 мин',b2:'2,5 мин',b3:'3 мин'},w:{12:{sets:'1 × 5',note:'Тест: вес на 5 повторов с запасом 2.'}}},
-    {exBy:{b1:'dbrow',b2:'csrow',b3:'dbrow'},sets:{b1:'3 × 8–10',b2:'4 × 10–12',b3:'4 × 8–10'},rest:'1,5 мин'},
-    {exBy:{b1:'bulgarian',b2:'revlunge',b3:'stepup'},sets:{b1:'3 × 8',b2:'3 × 10',b3:'3 × 8'},rest:'1,5 мин'},
-    {ex:'facepull',sets:{all:'3 × 15'},rest:'0'},
-    {ex:'extrot',sets:{all:'3 × 12–15'},rest:'1 мин'},
+  A:{title:'Тяга и жим',slots:[
+    {ex:'trap',sets:{b1:'3 × 5–6',b2:'4 × 5',b3:'4 × 4–5'},rest:{b1:'2,5 мин',b2:'2,5 мин',b3:'3 мин'},w:{12:{sets:'1 × 5',note:'Проверка: вес на 5 повторов с запасом 1.'}}},
+    {ex:'bench',sets:{b1:'3 × 6–8',b2:'4 × 6–8',b3:'4 × 5–6'},rest:{b1:'2,5 мин',b2:'2,5 мин',b3:'3 мин'},w:{12:{sets:'1 × 5',note:'Проверка: вес на 5 повторов с запасом 2.'}}},
+    {exBy:{b1:'csrow',b2:'dbrow',b3:'csrow'},sets:{b1:'3 × 8–10',b2:'4 × 8–10',b3:'4 × 8–10'},rest:'1,5 мин'},
+    {exBy:{b1:'lateral',b2:'cablelateral',b3:'lateral'},sets:{all:'3 × 12–15'},rest:'0'},
+    {ex:'triceps',sets:{all:'3 × 12–15'},rest:'1 мин'},
+    {ex:'facepull',sets:{all:'2 × 15'},rest:'0'},
+    {ex:'extrot',sets:{all:'2 × 12–15'},rest:'1 мин'},
+    {exBy:{b1:'pallof',b2:'deadbug',b3:'pallof'},sets:{b1:'2 × 10',b2:'2 × 10',b3:'2 × 12'},rest:'45 с'},
+    {ex:'neck',sets:{all:'2 × 15 с'},rest:'30 с'},
+    {ex:'sledfast',sets:{all:'3 × 20 м'},rest:'1,5 мин'}
+  ]},
+  B:{title:'Ноги и подтягивания',slots:[
+    {ex:'hack',sets:{b1:'3 × 8–10',b2:'4 × 8–10',b3:'4 × 6–8'},rest:{b1:'2 мин',b2:'2,5 мин',b3:'2,5 мин'}},
+    {ex:'pullup',sets:{b1:'4 × 5–6',b2:'4 × 6–8',b3:'5 × 5–6'},rest:'2 мин',w:{12:{sets:'1 × 15',note:'Проверка: максимум чистых повторов без боли.'}}},
+    {exBy:{b1:'inclinedb',b2:'landmine',b3:'inclinedb'},sets:{b1:'3 × 10–12',b2:'3 × 10–12',b3:'3 × 8–10'},rest:'1,5 мин'},
+    {exBy:{b1:'rdl',b2:'sldl',b3:'rdl'},sets:{b1:'3 × 8–10',b2:'3 × 8',b3:'3 × 8–10'},rest:'2 мин'},
+    {exBy:{b1:'revlunge',b2:'stepup',b3:'bulgarian'},sets:{b1:'2 × 10',b2:'2 × 10',b3:'2 × 8'},rest:'1,5 мин'},
+    {exBy:{b1:'hammer',b2:'cablecurl',b3:'hammer'},sets:{all:'3 × 10–12'},rest:'0'},
     {ex:'sideplank',sets:{b1:'3 × 30–45 с',b2:'3 × 45–60 с',b3:'3 × 60 с'},rest:'45 с'},
-    {exBy:{b1:'condA1',b2:'condA2',b3:'condA3'},sets:{b1:'1 × 15 мин',b2:'1 × 16 мин',b3:'1 × 18 мин'},dl:'1 × 8 мин',rest:'0'}
-  ]},
-  B:{title:'Тяга и спина',slots:[
-    {exBy:{b1:'rdl',b2:'trap',b3:'trap'},sets:{b1:'3 × 8–10',b2:'4 × 6–8',b3:'5 × 4–5'},rest:{b1:'2 мин',b2:'2,5 мин',b3:'3 мин'},w:{3:{ex:'trap',sets:'4 × 5',note:'Первая тяга в трэп-грифе: 50–60 кг, только техника.'},4:{ex:'trap',sets:'3 × 5',note:'Лёгкий вес, закрепляешь технику.'},12:{ex:'trap',sets:'1 × 5',note:'Тест: максимальный вес на 5 повторов с запасом 1.'}}},
-    {ex:'pullup',sets:{b1:'4 × 5–6',b2:'5 × 5–7',b3:'5 × 5–6'},rest:'2 мин',w:{12:{sets:'1 × 15',note:'Тест: максимум чистых повторов без боли.'}}},
-    {ex:'landmine',sets:{b1:'3 × 10',b2:'3 × 10–12',b3:'4 × 8–10'},rest:'1,5 мин'},
-    {exBy:{b1:'lunge',b2:'sldl',b3:'lunge'},sets:{b1:'3 × 10',b2:'3 × 8',b3:'3 × 20'},rest:'1,5 мин'},
-    {exBy:{b1:'legcurl',b2:'legcurl',b3:'hyperext'},sets:{b1:'3 × 10–12',b2:'4 × 10–12',b3:'3 × 12–15'},rest:'1 мин'},
-    {ex:'farmer',sets:{b1:'4 × 40 м',b2:'4 × 50 м',b3:'4 × 60 м'},rest:'1,5 мин',w:{12:{sets:'1 × 200 м',note:'Тест: 2 × 24 кг, 200 м с минимумом остановок.'}}},
-    {exBy:{b1:'pallof',b2:'suitcase',b3:'pallof'},sets:{b1:'3 × 10',b2:'3 × 30 м',b3:'3 × 12'},rest:'45 с'},
-    {exBy:{b1:'condB1',b2:'condB2',b3:'condB3'},sets:{b1:'1 × 12 мин',b2:'4 × 500 м',b3:'1 × 12 мин'},dl:{b1:'1 × 6 мин',b2:'2 × 500 м',b3:'1 × 6 мин'},rest:{b1:'0',b2:'1,5 мин',b3:'0'}}
-  ]},
-  C:{title:'Объём и сани',slots:[
-    {ex:'legpress',sets:{b1:'3 × 10–12',b2:'4 × 10–12',b3:'3 × 8–10'},rest:'2 мин'},
-    {exBy:{b1:'cablerow',b2:'pulldown',b3:'cablerow'},sets:{b1:'3 × 10–12',b2:'4 × 10–12',b3:'4 × 8–10'},rest:'1,5 мин'},
-    {exBy:{b1:'inclinedb',b2:'dbbench',b3:'inclinedb'},sets:{b1:'3 × 10–12',b2:'4 × 8–12',b3:'4 × 8–10'},rest:'1,5–2 мин'},
-    {exBy:{b1:'lateral',b2:'cablelateral',b3:'lateral'},sets:{b1:'3 × 12–15',b2:'3 × 12–15',b3:'4 × 12–15'},rest:'0'},
-    {exBy:{b1:'hammer',b2:'cablecurl',b3:'hammer'},sets:{all:'3 × 10–12'},rest:'1 мин'},
-    {ex:'triceps',sets:{all:'3 × 12–15'},rest:'0'},
-    {ex:'calf',sets:{all:'3 × 12–15'},rest:'1 мин'},
-    {ex:'sledpush',from:2,sets:{b2:'4 × 20 м',b3:'5 × 25 м'},rest:'1,5 мин'},
-    {ex:'sledpull',from:3,sets:{b3:'3 × 20 м'},rest:'1,5 мин'},
-    {ex:'deadbug',sets:{b1:'3 × 8'},rest:'45 с'},
-    {exBy:{b1:'condC1',b2:'condC2',b3:'condC3'},sets:{b1:'1 × 12 мин',b2:'3 × 10',b3:'3 × 15'},dl:{b1:'1 × 6 мин',b2:'2 × 10',b3:'2 × 10'},rest:{b1:'0',b2:'1 мин',b3:'1 мин'}}
+    {ex:'sledpush',sets:{b1:'4 × 20 м',b2:'5 × 20 м',b3:'5 × 25 м'},rest:'1,5 мин'}
   ]}
 };
+
+/* Джиу-джитсу: как идти на занятие и что делать после */
+var BJJ_HOW=[
+  ['До',['Плотная еда за 3 часа, за час — банан и вода.','Ногти коротко, украшения снять. С собой: форма, капа, полотенце, вода.','Предупреди тренера про плечо и сколиоз.']],
+  ['На ковре',['Первые 2 месяца техника важнее победы: 2–3 спарринга на 60–70% силы.','Стучи рано. Особенно на замках плеча (кимура, американа, омоплата) и на удушениях.','Мост и перевороты через шею не делай, пока не покажут технику.']],
+  ['После',['Сразу душ: на ковре легко подхватить грибок.','Творог с бананом, свет приглушить, сон не позже 23:00.','Отметь здесь тяжесть и что болит: по этому подстроится суббота.']],
+  ['Остановись и к врачу',['Боль или давление в груди, перебои, головокружение, потеря сознания, прострел из шеи в руку, онемение.']]
+];
+/* Как сочетать зал и джиу-джитсу */
+var RULES=['<b>Джиу-джитсу считается тяжёлой тренировкой.</b> За сутки до него и на следующий день зала нет.','<b>Среда была тяжёлой</b> — в субботу минус 1 подход в каждом упражнении и запас на 1 повтор больше.','<b>Плечо.</b> Жим и подтягивания с запасом не меньше 2. Боль выше 3 из 10 — сегодня без них.','<b>Мало времени.</b> Сделай первые 4 упражнения и сани — это около 50 минут, главное уже там.','<b>Пропустил понедельник</b> — перенеси на пятницу без смены. Пропустил субботу — на утро воскресенья вместо бега. Не вышло — не догоняй.','<b>Появится второе занятие джиу-джитсу</b> — напиши мне: сократим силовые, а не сон.'];
 
 var MEALS=[
   {name:'Овсянка, банан, яйца',kcal:765,p:36,f:23,c:102},
@@ -484,7 +484,8 @@ function resolveSlot(slot,w){
   if(!exId||!sets)return null;
   var rest=typeof slot.rest==='object'?slot.rest[bk]:slot.rest;
   if(w.dl&&!o.sets)sets=slot.dl?(typeof slot.dl==='object'?(slot.dl[bk]||halve(sets)):slot.dl):halve(sets);
-  return {exId:exId,sets:sets,rest:rest,note:o.note||''};
+  /* ease — во сколько раз легче рабочий вес: первая и облегчённые недели */
+  return {exId:exId,sets:sets,rest:rest,note:o.note||'',ease:(o.sets?1:((w.dl||w.n===1)?0.9:1))};
 }
 function parseSets(s){
   var m=/^(\d+)\s*×\s*(.+)$/.exec(s);var n=m?Number(m[1]):1;var reps=m?m[2]:s;
@@ -507,50 +508,51 @@ var SHIFT_OPT=[false,false,false,false,true,false,false];
 function workMarked(k){var dd=S.data.days[k];return !!(dd&&dd.work);}
 function shiftFor(d){var i=wIdx(d),s=SHIFTS[i];if(!s)return null;if(SHIFT_OPT[i]&&!workMarked(ds(d)))return null;return s;}
 function shiftTxt(s){return s?s[0]+'–'+s[1]:'';}
-/* Тренировки стоят только там, где после учёбы до работы 3+ часа или смены нет совсем:
-   Пн 15:00 Сила B + кардио · Ср 16:00 Сила A + кардио · Сб 10:15 Сила C + кардио · Вс 10:30 бег. Вт, Чт, Пт — без тренировок. */
-var SESS_INFO={A:{time:'16:00–17:20',dur:'~80 мин',tip:'силовая + 15 минут кардио'},B:{time:'15:00–16:30',dur:'~90 мин',tip:'силовая + 12 минут кардио'},C:{time:'10:15–12:00',dur:'~100 мин',tip:'кардио в конце, без отказа: в 15:00 смена'}};
+/* Пн 15:00 Сила A · Ср джиу-джитсу · Сб 10:30 Сила B · Вс 10:30 лёгкий бег по желанию. Вт, Чт, Пт — без тренировок. */
+var SESS_INFO={A:{time:'15:00–16:15',dur:'~70–75 мин',tip:'в конце сани'},B:{time:'10:30–11:50',dur:'~80 мин',tip:'в конце сани, без отказа: в 15:00 смена'}};
+function bjjCfg(){var p=profile(),b=p&&p.bjj;return {time:(b&&b.time)||'20:00',min:(b&&b.min)||90};}
+function bjjSpan(){var c=bjjCfg();return c.time+'–'+addMinT(c.time,c.min);}
+function hasTrain(p){return !!(p.sess||p.run||p.bjj);}
+function bjjLog(k){var dd=S.data.days[k];return dd&&dd.bjj?dd.bjj:null;}
 var RUN_HOW={rw:'Бег лёгкий, разговорный, пульс до 150. Шаг быстрый, без остановок. Пульс выше 150 — сократи отрезок бега.',easy:'Разговорный темп, пульс до 150. Дорожка — наклон 1%.',int:'«Быстрее» — 7–8 из 10 по усилию. Между отрезками трусца или шаг.',tempo:'Темп — «комфортно тяжело», 7 из 10: можешь сказать пару слов, но не болтать.',test:'5 минут шагом, затем дистанция в ровном темпе. Запиши время и средний пульс.'};
 var WNOTE={
-  1:'Ищешь рабочие веса с запасом 3 и записываешь их. Во вторник — начальный тест вместо пробежки.',
-  2:'Работаешь с запасом 2. С этой недели цель по питанию — 3100 ккал.',
-  3:'В понедельник первая тяга в трэп-грифе: лёгкий вес, только техника.',
-  4:'Облегчённая: подходов вдвое меньше, вес на 10% ниже, кардио короче. В воскресенье тест 3 км — сравни с начальным тестом.',
-  5:'Блок 2: новые вспомогательные упражнения, +1 подход в главных. В кардио появляются дорожка, сани и броски мяча.',
-  6:'Кардио плотнее: держи одинаковый темп во всех раундах, последний не медленнее первого.',
-  7:'Рождество. Если зал закрыт — делай минимальные версии и не догоняй. В воскресенье 2 отрезка по 12 минут бега.',
-  8:'Облегчённая: подходов вдвое меньше, вес на 10% ниже, кардио короче. В воскресенье первые 20 минут бега без остановки.',
-  9:'Блок 3: в главных меньше повторов и вес примерно на 10% больше, чем в конце блока 2. Воскресный бег уже без шага.',
-  10:'Вес растёт, а амплитуда и темп остаются те же.',
-  11:'Самая тяжёлая неделя этапа. В воскресенье последние 10 минут бега чуть быстрее. Следи за сном и утренним пульсом.',
-  12:'Облегчённая и итоговые тесты: в понедельник трэп-гриф, подтягивания и фермерская прогулка, в среду жим лёжа на 5 повторов, в воскресенье тест 5 км.'
+  1:'Мягкий вход: вес на 10% ниже последних рабочих, запас 3. Привыкаешь к новой неделе. Новогодние дни — проверь часы зала.',
+  2:'Возвращаешь рабочие веса. В среду 6 января праздник: занятие могут отменить.',
+  3:'Работаешь с запасом 2. Если после среды мышцы ещё болят в субботу — убери 1 подход.',
+  4:'Облегчённая: подходов вдвое меньше, вес на 10% ниже. На джиу-джитсу — техника, без тяжёлых спаррингов.',
+  5:'Блок 2: +1 подход в главных упражнениях, новые вспомогательные, сани длиннее.',
+  6:'Держи тот же темп: добавляй вес только там, где сделал все повторы.',
+  7:'Самая объёмная неделя блока. Сон 7,5 часа важнее лишнего подхода.',
+  8:'Облегчённая: подходов вдвое меньше, вес на 10% ниже.',
+  9:'Блок 3: меньше повторов, больше вес. Сани тяжёлые, отрезки по 25 м.',
+  10:'Вес растёт, амплитуда и техника те же.',
+  11:'Самая тяжёлая неделя. Если на среду не хватает сил — убери 1 подход в понедельник.',
+  12:'Облегчённая и проверка: в понедельник трэп-гриф и жим на 5 повторов, в субботу подтягивания.'
 };
 /* Вехи программы: [неделя, день недели (0 — пн), что происходит] */
-var MILES=[[1,1,'Начальный тест: 3 км, подтягивания, фермерская прогулка'],[3,0,'Первая тяга в трэп-грифе — только техника'],[4,0,'Облегчённая неделя'],[4,6,'Тест: 3 км на дорожке'],[5,0,'Блок 2 «Объём»: дорожка, сани и броски мяча в кардио'],[8,0,'Облегчённая неделя'],[8,6,'Первые 20 минут бега без остановки'],[9,0,'Блок 3 «Сила»: меньше повторов, больше вес'],[10,6,'30 минут бега без остановки — цель этапа'],[12,0,'Облегчённая неделя и тесты: трэп-гриф, подтягивания, фермерская прогулка'],[12,2,'Тест: жим лёжа на 5 повторов'],[12,6,'Тест: 5 км на дорожке'],[13,0,'Этап 2 «Сила и база»']];
+var MILES=[[1,0,'Старт плана «зал + джиу-джитсу»'],[4,0,'Облегчённая неделя'],[4,1,'Проверь допуск: ЭКГ до февраля, и чтобы он был на единоборства'],[5,0,'Блок 2 «Объём»'],[8,0,'Облегчённая неделя'],[9,0,'Блок 3 «Сила»: тяжёлые сани'],[12,0,'Проверка: трэп-гриф и жим на 5 повторов'],[12,5,'Проверка: подтягивания'],[13,0,'Решаем, что дальше: новый цикл или возвращение к HYROX']];
 function upcoming(from,count){var k=ds(from);return MILES.map(function(m){return {d:addDays(START,(m[0]-1)*7+m[1]),t:m[2]};}).filter(function(x){return ds(x.d)>=k;}).sort(function(a,b){return a.d-b.d;}).slice(0,count);}
 function runName(r){return r[0]==='test'?'Тест':'Бег · '+(RUNTYPES[r[0]]||'').toLowerCase();}
 
 function dayPlan(d){
-  var n=progWeek(d),idx=wIdx(d),nn=Math.min(Math.max(n,1),12),r=RUN[nn],sh=shiftFor(d);
-  var p={week:nn,pre:n===0,after:n>12,shift:sh,shiftOpt:SHIFT_OPT[idx],items:[],sess:null,run:null,kind:'rest',title:'Отдых',text:''};
-  if(p.after){p.kind='none';p.title='Этап 1 завершён';p.text='Итоговые тесты пройдены — план этапа 2 добавим по их результатам.';}
-  else if(idx===0){p.kind='strength';p.title='Сила B + кардио';p.sess='B';}
-  else if(idx===1){
-    if(nn===1){p.run=r.tue;p.kind='test';p.title='Начальный тест';p.items.push({t:'13:15–14:05',k:'run',b:'Начальный тест в зале',d:'3 км на дорожке, подтягивания на максимум, фермерская прогулка 2 × 24 кг'});}
-    else p.text='Без тренировки: после учёбы обед и английский, в 16:00 смена.';
-  }
-  else if(idx===2){p.kind='strength';p.title='Сила A + кардио';p.sess='A';}
-  else if(idx===3){p.text='Без тренировки: после учёбы только обед, английский и сборы на смену.';}
-  else if(idx===4){p.text=sh?'Без тренировки: после учёбы обед, английский и сборы на смену.':'Без тренировки. Запасной день: пропустил тренировку на неделе — можно сделать её сегодня.';}
-  else if(idx===5){p.kind='strength';p.title='Сила C + кардио';p.sess='C';}
-  else{p.kind='run';p.title='Бег';p.run=r.sun;p.items.push({t:'10:30–11:20',k:'run',b:runName(r.sun),d:r.sun[1]});}
+  var k=ds(d),n=progWeek(d),idx=wIdx(d),nn=Math.min(Math.max(n,1),12),sh=shiftFor(d),trans=n===0&&k>=PLAN_FROM;
+  var p={week:nn,pre:n===0&&!trans,trans:trans,after:n>12,shift:sh,shiftOpt:SHIFT_OPT[idx],items:[],sess:null,run:null,bjj:false,opt:false,kind:'rest',title:'Отдых',text:''};
+  if(p.after){p.kind='none';p.title='Цикл завершён';p.text='12 недель позади. Пришли мне веса и самочувствие — решим, что дальше: новый цикл или возвращение к HYROX.';}
+  else if(p.pre){p.title='До старта';}
+  else if(idx===0){if(!trans){p.kind='strength';p.title='Сила A';p.sess='A';}}
+  else if(idx===1){p.text='Без тренировки: завтра джиу-джитсу, ноги и хват должны отдохнуть.';}
+  else if(idx===2){p.kind='bjj';p.title='Джиу-джитсу';p.bjj=true;p.items.push({t:bjjSpan(),k:'bjj',b:'Джиу-джитсу',d:'техника и 2–3 лёгких спарринга'});}
+  else if(idx===3){p.text='День после джиу-джитсу: зала нет. Проверь плечо, шею и пальцы.';}
+  else if(idx===4){p.text=sh?'Без тренировки: завтра Сила B.':'Без тренировки. Запасной день: сюда можно перенести Силу A, если пропустил понедельник.';}
+  else if(idx===5){if(!trans){p.kind='strength';p.title='Сила B';p.sess='B';}else p.text='Новый план стартует в понедельник, 28 декабря.';}
+  else{p.kind='run';p.opt=true;p.title='Бег по желанию';p.run=RUN[nn].sun;p.text='Не обязательно: устал после недели — просто отдохни.';p.items.push({t:'10:30–11:00',k:'run',b:runName(p.run),d:p.run[1]});}
+  if(HOL[k])p.text=HOL[k]+(p.text?' '+p.text:'');
   if(p.sess){var si=SESS_INFO[p.sess];p.items.push({t:si.time,k:'train',b:'Сила '+p.sess+' · '+SESS[p.sess].title,d:sessionPlan(p.sess,nn).length+' упражнений, '+si.dur+' · '+si.tip});}
-  var ov=(!p.pre&&!p.after)?S.data.days[ds(d)]:null;
-  if(ov&&ov.skip&&(p.sess||p.run)){p.skipped=true;p.movedTo=ov.movedTo||null;p.planTitle=p.title;p.sess=null;p.run=null;p.items=[];p.kind='rest';p.title=p.movedTo?'Перенесено':'Отменено';p.text=p.movedTo?p.planTitle+' — перенесено на '+dRef(pd(p.movedTo))+'.':p.planTitle+' — отменено.';}
-  if(ov&&ov.extra&&!(p.sess||p.run)){var ex=ov.extra,t0=ex.time||'15:00';p.moved=true;p.movedFrom=ex.from;p.sess=ex.sess||null;p.run=ex.run||null;p.week=ex.week||p.week;p.title=ex.title||'Тренировка';p.kind=p.sess&&p.run?'both':(p.sess?'strength':'run');p.text='Перенесено с '+dRef(pd(ex.from))+'.';
-    if(p.run)p.items.push({t:t0,k:'run',b:runName(p.run),d:p.run[1]});
-    if(p.sess){var si2=SESS_INFO[p.sess];p.items.push({t:p.run?addMinT(t0,30):t0,k:'train',b:'Сила '+p.sess+' · '+SESS[p.sess].title,d:sessionPlan(p.sess,p.week).length+' упражнений, '+si2.dur});}}
-  if(p.pre||p.after){p.items=[];p.sess=null;p.run=null;p.title=p.pre?'До старта':p.title;}
+  /* Переносы и отмены учитываем только сделанные уже в этом плане (pv = 2) */
+  var ov=(!p.pre&&!p.after)?S.data.days[k]:null;if(ov&&ov.pv!==2)ov=null;
+  if(ov&&ov.skip&&hasTrain(p)&&!p.opt){p.skipped=true;p.movedTo=ov.movedTo||null;p.planTitle=p.title;p.sess=null;p.run=null;p.bjj=false;p.items=[];p.kind='rest';p.title=p.movedTo?'Перенесено':'Отменено';p.text=p.movedTo?p.planTitle+' — перенесено на '+dRef(pd(p.movedTo))+'.':p.planTitle+' — отменено.';}
+  if(ov&&ov.extra&&SESS[ov.extra.sess]&&(!hasTrain(p)||p.opt)){var ex=ov.extra,si2=SESS_INFO[ex.sess];p.moved=true;p.opt=false;p.skipped=false;p.movedFrom=ex.from;p.sess=ex.sess;p.run=null;p.items=[];p.week=ex.week||p.week;p.title='Сила '+ex.sess;p.kind='strength';p.text='Перенесено с '+dRef(pd(ex.from))+'.';
+    p.items.push({t:ex.time||'15:00',k:'train',b:'Сила '+p.sess+' · '+SESS[p.sess].title,d:sessionPlan(p.sess,p.week).length+' упражнений, '+si2.dur});}
   if(sh)p.items.push({t:shiftTxt(sh),k:'work',b:'Смена',d:''});
   p.items.sort(function(a,b){return tm(a.t)-tm(b.t);});
   return p;
@@ -584,12 +586,12 @@ function routine(d){
     morningWeekday('После воскресной смены ночь короткая — днём доспишь 20 минут.');
     out.push(R('13:15','food','Обед'));
     out.push(R('13:45–14:15','rec','Дневной сон 20 минут','Будильник на 25 минут.'));
-    if(base&&p.sess)out.push(trainLine('15:00–16:30'));
+    if(base&&p.sess)out.push(trainLine(SESS_INFO.A.time));
     out.push(R('17:00','food',p.sess?'Еда после тренировки':'Перекус'));
     out.push(R('19:00','food','Ужин'));
     out.push(R('19:30–20:30','food','Заготовка еды на вт – пт','Обеды на 4 дня и контейнеры на смены. Пятничные — в морозилку.'));
     out.push(R('20:30–21:00','eng','Английский, 30 минут'));
-    out.push(R('21:30','rec','Восстановление, 15 минут','Массажный пистолет и растяжка.'));
+    out.push(R('21:30','rec','Восстановление, 15 минут','Икры, бёдра, грудь, широчайшие. Мобильность таза — пригодится в среду.'));
     out.push(R('22:30','sleep','Сон','8 часов до подъёма.'));
   } else if(idx===1){
     morningWeekday();
@@ -600,16 +602,25 @@ function routine(d){
     else out.push(R('22:30','sleep','Сон','8 часов до подъёма.'));
   } else if(idx===2){
     morningWeekday();
-    out.push(R('14:15','food','Обед','За 1,5–2 часа до тренировки.'));
+    out.push(R('14:15','food','Обед'));
     out.push(R('14:45–15:15','eng','Английский, 30 минут'));
-    if(base&&p.sess)out.push(trainLine('16:00–17:20'));
-    out.push(R('17:45','food','Еда после тренировки','Творог, банан, мёд — в течение часа.'));
-    out.push(R('19:00','food','Ужин'));
-    out.push(R('19:30–20:15','math','Математика'));
-    out.push(R('21:30','rec','Восстановление, 15 минут','Массажный пистолет и растяжка.'));
-    out.push(R('22:30','sleep','Сон','8 часов до подъёма.'));
+    out.push(R('15:30–16:15','math','Математика'));
+    if(p.bjj){
+      var bc=bjjCfg(),bs=tm(bc.time),be=bs+bc.min,bt=function(m){return pad(Math.floor(m/60)%24)+':'+pad(m%60);};
+      out.push(R(bt(bs-180),'food','Ужин до тренировки','За 3 часа: рис или макароны с курицей, чтобы на ковре не было тяжело.'));
+      out.push(R(bt(bs-75),'food','Банан, вода, сумка','Форма, капа, полотенце, вода 0,75 л.'));
+      out.push(R(bt(bs-30),'work','Дорога в клуб'));
+      out.push(R(bjjSpan(),'bjj','Джиу-джитсу','Техника и 2–3 лёгких спарринга. Стучи рано.'));
+      out.push(R(bt(be+30),'food','Душ и поздний перекус','Творог с бананом и мёдом. Отметь занятие в приложении.'));
+      out.push(R(bt(Math.max(1380,be+90)),'sleep','Сон','Не меньше 7 часов. Графики сегодня уже не открывай.',Math.max(1380,be+90)));
+    } else {
+      out.push(R('17:00','food','Перекус'));
+      out.push(R('19:00','food','Ужин'));
+      out.push(R('21:30','rec','Мобильность, 10 минут'));
+      out.push(R('22:30','sleep','Сон','8 часов до подъёма.'));
+    }
   } else if(idx===3||idx===4){
-    morningWeekday();
+    morningWeekday(idx===3?'После джиу-джитсу проверь плечо, шею и пальцы. Вес натощак, стакан воды.':'');
     out.push(R('14:15','food','Обед'));
     if(sh){
       out.push(R('14:45–15:15','eng','Английский, 30 минут'));
@@ -619,7 +630,7 @@ function routine(d){
     } else {
       out.push(R('15:00–16:00','math','Математика'));
       out.push(R('16:30','food','Перекус'));
-      out.push(R('17:00–18:30','rec','Свободное время','Пропустил тренировку на неделе — можно сделать её сейчас в облегчённом виде.'));
+      out.push(R('17:00–18:30','rec','Свободное время','Пропустил Силу A в понедельник — можно перенести её сюда.'));
       out.push(R('19:00','food','Ужин'));
       out.push(R('19:30–20:00','eng','Английский, 30 минут'));
       out.push(R('21:30','rec','Мобильность, 10 минут'));
@@ -629,7 +640,7 @@ function routine(d){
     out.push(R('8:00','rec','Подъём','Вес, стакан воды. Если вчера была смена — в 8:30.'));
     out.push(R('8:30','food','Завтрак'));
     out.push(R('8:45–9:30','trade','Трейдинг','Недельный анализ, зоны, алерты.'));
-    if(base&&p.sess)out.push(trainLine('10:15–12:00'));
+    if(base&&p.sess)out.push(trainLine(SESS_INFO.B.time));
     out.push(R('12:15–13:00','food','Заготовка еды на сб – пн','Обеды на 3 дня и по 2 контейнера на смены в субботу и воскресенье.'));
     out.push(R('13:00','food','Обед после тренировки'));
     out.push(R('13:30–14:10','rec','Отдых перед сменой','Английского сегодня нет.'));
@@ -638,29 +649,37 @@ function routine(d){
     out.push(R('8:30','rec','Подъём','Вес, стакан воды.'));
     out.push(R('8:45','food','Завтрак'));
     out.push(R('9:15–10:00','trade','Трейдинг','План на неделю, алерты.'));
-    if(base&&p.run)out.push(runLine('10:30–11:20'));
-    out.push(R('11:25','rec','Душ и растяжка, 10 минут'));
+    if(base&&p.run)out.push(runLine('10:30–11:00'));
+    out.push(R('11:10','rec','Душ и растяжка, 10 минут'));
     out.push(R('12:30','food','Обед'));
     out.push(R('13:00–13:20','rec','Итоги недели','Средний вес, тренировки, сон — и отчёт тренеру.'));
     out.push(R('13:30–14:00','eng','Английский, 30 минут'));
     if(sh){goWork('14:15','14:30');homeLate(tm(sh[1]));out.push(R('00:00','sleep','Сон','Ночь короткая — в понедельник дневной сон.',1440));}
   }
-  if(p.moved)p.items.forEach(function(x){if(x.k==='train'||x.k==='run')out.push(R(x.t,x.k,x.b,x.d));});
+  if(p.moved)p.items.forEach(function(x){if(x.k==='train')out.push(R(x.t,x.k,x.b,x.d));});
   if(p.pre||p.after)out=out.filter(function(x){return x.k!=='train'&&x.k!=='run';});
   return out.sort(function(a,b){return a.m-b.m;});
 }
 /* Статус дня: done — всё сделано, part — частично, plan — впереди, miss — пропущено, rest — тренировки нет */
 function dayStatus(d){
   var k=ds(d),p=dayPlan(d),today=ds(new Date());
-  var hasW=doneWorkouts().some(function(w){return w.date===k;}),hasR=allRuns().some(function(r){return r.date===k;});
-  if(p.skipped&&!hasW&&!hasR)return 'skip';
-  if(p.pre||p.after||(!p.sess&&!p.run))return (hasW||hasR)?'done':'rest';
-  var need=(p.sess?1:0)+(p.run?1:0),got=(p.sess&&hasW?1:0)+(p.run&&hasR?1:0);
-  if(got>=need)return 'done';
-  if(got)return 'part';
+  var hasW=doneWorkouts().some(function(w){return w.date===k;}),hasR=allRuns().some(function(r){return r.date===k;}),hasB=!!bjjLog(k),any=hasW||hasR||hasB;
+  if(p.skipped&&!any)return 'skip';
+  if(p.pre||p.after||!hasTrain(p))return any?'done':'rest';
+  if(p.opt)return any?'done':(k<today?'rest':'opt');
+  if((p.sess&&hasW)||(p.bjj&&hasB))return 'done';
   return k<today?'miss':'plan';
 }
-function nextTraining(from){for(var i=1;i<=14;i++){var d=addDays(from,i),p=dayPlan(d);if(p.after)return null;if(p.sess||p.run)return {d:d,p:p};}return null;}
+function nextTraining(from){for(var i=1;i<=14;i++){var d=addDays(from,i),p=dayPlan(d);if(p.after)return null;if(hasTrain(p)&&!p.opt)return {d:d,p:p};}return null;}
+var PAIN={shoulder:['Плечо','Жим и подтягивания начни с половины веса. Боль выше 3 из 10 — сегодня без них.'],neck:['Шея','Без трэп-грифа и изометрии шеи, пока больно поворачивать голову.'],elbow:['Локоть, пальцы','Вместо подтягиваний — лёгкая тяга верхнего блока, бицепс пропусти.'],back:['Поясница','Без румынской тяги и трэп-грифа. Присед — только если боли нет.'],knee:['Колено','Присед и выпады — только без боли. Сани оставь лёгкими.']};
+var LOAD={easy:'легко',mid:'нормально',hard:'тяжело'};
+function bjjAdvice(d){
+  for(var i=1;i<=4;i++){var b=bjjLog(ds(addDays(d,-i)));if(!b)continue;var a=[];
+    if(b.load==='hard')a.push('Джиу-джитсу было тяжёлым: минус 1 подход в каждом упражнении, запас на 1 повтор больше.');
+    (b.pain||[]).forEach(function(x){if(PAIN[x])a.push('<b>'+PAIN[x][0]+'.</b> '+PAIN[x][1]);});
+    return a.length?a.join('<br>'):'';}
+  return '';
+}
 function plural(n,a,b,c){n=Math.abs(n)%100;var m=n%10;if(n>10&&n<20)return c;if(m>1&&m<5)return b;if(m===1)return a;return c;}
 
 /* ================= Хранилище ================= */
@@ -741,10 +760,25 @@ function doneWorkouts(){return allWorkouts().filter(function(w){return w.status=
 function activeWorkout(){return allWorkouts().filter(function(w){return w.status==='active';}).sort(function(a,b){return (b.startedAt||0)-(a.startedAt||0);})[0]||null;}
 function e1(w,r,rir){if(!w||!r)return 0;return w*(1+(r+(rir||0))/30);}
 function doneSets(ex){return (ex.sets||[]).filter(function(s){return s.done&&s.r!=null;});}
-function lastPerf(exId,excludeId){var list=doneWorkouts();for(var i=0;i<list.length;i++){var wk=list[i];if(wk.id===excludeId)continue;var ex=(wk.exercises||[]).find(function(e){return e.exId===exId;});if(ex){var s=doneSets(ex);if(s.length)return {date:wk.date,sets:s};}}return null;}
-function suggestion(exId,hi,excludeId){
-  var lp=lastPerf(exId,excludeId);if(!lp)return null;var info=EX[exId]||{};var minRir=info.minRir||0;
-  var ws=lp.sets.map(function(s){return s.w||0;});var lastW=Math.max.apply(null,ws);
+/* Первая и облегчённые недели нарочно легче — по ним рабочий вес не считаем */
+function isLight(wk){return wk.light===true||(wk.light===undefined&&wk.session!=='free'&&weekObj(wk.week||1).dl===true);}
+function lastPerf(exId,excludeId,skipLight){var list=doneWorkouts();for(var i=0;i<list.length;i++){var wk=list[i];if(wk.id===excludeId||(skipLight&&isLight(wk)))continue;var ex=(wk.exercises||[]).find(function(e){return e.exId===exId;});if(ex){var s=doneSets(ex);if(s.length)return {date:wk.date,sets:s};}}return null;}
+/* Был перерыв от 2 недель — начинаем на 10% легче, от 4 недель — на 20%. После первой тренировки возвращаем половину */
+function layoffFactor(exId,from){
+  var list=doneWorkouts().filter(function(w){return w.date>from;}),dates=[from].concat(list.map(function(w){return w.date;}).sort(),[ds(new Date())]),f=1,back='';
+  for(var i=1;i<dates.length;i++){var g=Math.round((pd(dates[i])-pd(dates[i-1]))/DAY);if(g>=14){f=Math.min(f,g>=28?0.8:0.9);back=dates[i];}}
+  if(f<1&&list.some(function(w){return w.date>=back&&(w.exercises||[]).some(function(e){return e.exId===exId&&doneSets(e).length;});}))f=Math.min(1,f+0.1);
+  return f;
+}
+function suggestion(exId,hi,excludeId,ease){
+  var lp=lastPerf(exId,excludeId,true)||lastPerf(exId,excludeId);if(!lp)return null;var info=EX[exId]||{},minRir=info.minRir||0;
+  var lastW=Math.max.apply(null,lp.sets.map(function(s){return s.w||0;}));
+  var lay=layoffFactor(exId,lp.date),f=Math.min(ease||1,lay);
+  if(f<1){
+    var why=lay<1&&lay<=(ease||1)?'после перерыва':'лёгкая неделя';
+    if(!lastW)return {w:null,text:why+': на 1–2 повтора меньше'};
+    var step=info.inc||1;return {w:Math.max(step,Math.round(lastW*f/step)*step),text:why+': −'+Math.round((1-f)*100)+'%'};
+  }
   var allTop=hi!=null&&lp.sets.every(function(s){return s.r>=hi&&(s.rir==null||s.rir>=minRir);});
   if(allTop&&info.inc)return {w:lastW+info.inc,text:'+'+fkg(info.inc)+' кг'};
   if(allTop&&!info.inc)return {w:lastW||null,text:'+1 повтор или подход'};
@@ -797,9 +831,9 @@ function nowMin(){var n=new Date();return n.getHours()*60+n.getMinutes();}
 function nowIdx(list){var m=nowMin(),i=-1;list.forEach(function(x,j){if(x.m<=m)i=j;});return i;}
 function cycleLine(now){
   var n=progWeek(now);
-  if(n===0){var days=Math.round((START-pd(ds(now)))/DAY);return '<span class="dotc"></span><span>Старт программы через <b>'+days+' '+plural(days,'день','дня','дней')+'</b> — '+dShort(START)+'</span>';}
-  if(n>12)return '<span class="dotc"></span><span><b>Этап 1 завершён</b></span>';
-  var w=weekObj(n);return '<span class="dotc"></span><span>Этап 1 · <b>неделя '+n+' из 12</b> · блок '+w.blk+' «'+BLOCKS[w.blk]+'»'+(w.dl?' · облегчённая':'')+'</span>';
+  if(n===0)return '<span class="dotc"></span><span>Переходная неделя · новый план с <b>'+dShort(START)+'</b></span>';
+  if(n>12)return '<span class="dotc"></span><span><b>Цикл завершён</b></span>';
+  var w=weekObj(n);return '<span class="dotc"></span><span><b>Неделя '+n+' из 12</b> · блок '+w.blk+' «'+BLOCKS[w.blk]+'»'+(w.dl?' · облегчённая':'')+'</span>';
 }
 function workToggle(k,p){
   if(!p.shiftOpt)return '';
@@ -840,44 +874,47 @@ function nowNextHtml(rt){
   if(!cur&&!nx)return '';
   return '<div class="nowline">'+(cur?'<div><span class="k">Сейчас</span><b>'+esc(cur.b)+'</b></div>':'')+(nx?'<div><span class="k">Дальше</span><b>'+esc(nx.t.split('–')[0])+'</b> · '+esc(nx.b)+'</div>':'')+'</div>';
 }
+function exList(sess,week){return sessionPlan(sess,week).map(function(it,i){return '<button class="exline" data-act="tech" data-ex="'+it.exId+'"><span>'+(i+1)+'. '+esc(EX[it.exId].name)+'</span><span class="mono muted" style="text-align:right">'+esc(it.sets)+wLine(it)+'</span></button>';}).join('');}
+function bjjHowHtml(open){return '<details class="exd"'+(open?' open':'')+'><summary>Как идти на занятие</summary>'+BJJ_HOW.map(function(g){return '<div class="lbl" style="margin-top:8px">'+g[0]+'</div><ul class="tips">'+g[1].map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>';}).join('')+'</details>';}
+function bjjDoneTxt(b){return 'Джиу-джитсу · '+(b.min||90)+' мин · '+(LOAD[b.load]||'отмечено');}
+var FEEL_BJJ={green:'Иди и занимайся как обычно.',yellow:'Иди, но без спаррингов: только техника.',red:'Пропусти занятие или посмотри технику с края ковра. Уставшим легче получить травму.'};
 function todayCard(now,plan,day,rt){
   var d=ds(now),h;
-  if(plan.pre){
-    h='<div class="card hero t-rec"><span class="pill sc t-rec">До старта программы</span><h3 style="margin-top:12px">Сегодня без тренировки</h3><div class="small muted" style="margin-top:4px">Первая тренировка — в понедельник, 9 ноября, Сила B в 15:00. Во вторник — начальный тест.</div>'+nowNextHtml(rt);
-    return h+'<button class="btn ghost full" style="margin-top:12px" data-act="tab" data-tab="plan">Посмотреть первую неделю</button><button class="linkbtn" data-act="otherw">Всё же потренироваться</button></div>';
-  }
-  if(plan.after)return '<div class="card hero t-rec"><h3>'+esc(plan.title)+'</h3><div class="small muted" style="margin-top:4px">'+esc(plan.text)+'</div><button class="linkbtn" data-act="otherw">Начать тренировку</button></div>';
-  var training=!!(plan.sess||plan.run),pc=plan.sess?'t-train':(plan.run?'t-run':'t-rec');
-  var dw=doneWorkouts().filter(function(w){return w.date===d;}),dr=allRuns().filter(function(r){return r.date===d;});
-  var allDone=(!plan.sess||dw.length)&&(!plan.run||dr.length);
-  h='<div class="card hero '+pc+'"><div class="row between"><span class="pill sc '+pc+'">'+(training?'Тренировка сегодня':'Без тренировки')+'</span>'+(weekObj(plan.week).dl?'<span class="pill">облегчённая неделя</span>':'')+'</div>';
+  if(plan.pre||plan.after)return '<div class="card hero t-rec"><h3>'+esc(plan.title)+'</h3><div class="small muted" style="margin-top:4px">'+esc(plan.text)+'</div><button class="linkbtn" data-act="otherw">Начать тренировку</button></div>';
+  var must=hasTrain(plan)&&!plan.opt,pc=plan.sess?'t-train':(plan.bjj?'t-bjj':(plan.run?'t-run':'t-rec'));
+  var dw=doneWorkouts().filter(function(w){return w.date===d;}),dr=allRuns().filter(function(r){return r.date===d;}),db=bjjLog(d);
+  var done=(plan.sess&&dw.length)||(plan.bjj&&db)||(plan.run&&dr.length);
+  h='<div class="card hero '+pc+'"><div class="row between"><span class="pill sc '+pc+'">'+(must?'Тренировка сегодня':(plan.opt?'По желанию':'Без тренировки'))+'</span>'+(!plan.trans&&weekObj(plan.week).dl?'<span class="pill">облегчённая неделя</span>':'')+'</div>';
   h+='<h3 style="margin-top:12px">'+esc(plan.title)+'</h3>';
   if(plan.text)h+='<div class="small muted" style="margin-top:4px">'+esc(plan.text)+'</div>';
   h+=nowNextHtml(rt);
   if(plan.items.length)h+='<div class="tl">'+plan.items.map(function(x){return tlRow(x);}).join('')+'</div>';
-  if(plan.sess&&!dw.length){var its=sessionPlan(plan.sess,plan.week);h+='<details class="exd"><summary>Упражнения и веса</summary>'+its.map(function(it,i){return '<button class="exline" data-act="tech" data-ex="'+it.exId+'"><span>'+(i+1)+'. '+esc(EX[it.exId].name)+'</span><span class="mono muted" style="text-align:right">'+esc(it.sets)+wLine(it)+'</span></button>';}).join('')+'</details>';}
+  if(plan.sess&&!dw.length){var adv=bjjAdvice(now);if(adv)h+='<div class="warnbox small" style="margin-top:12px">'+adv+'</div>';h+='<details class="exd"><summary>Упражнения и веса</summary>'+exList(plan.sess,plan.week)+'</details>';}
+  if(plan.bjj&&!db)h+=bjjHowHtml(false);
   h+=workToggle(d,plan);
-  if(training&&!allDone){
+  if(must&&!done){
     var rd=readiness(day&&day.check,baselineRhr(d));
-    h+='<div style="margin-top:14px"><div class="lbl">Как самочувствие?</div><div class="feel">'+[['green','Хорошо','t-rec'],['yellow','Так себе','t-food'],['red','Плохо','t-train']].map(function(x){return '<button class="'+x[2]+'" data-act="feel" data-v="'+x[0]+'" aria-pressed="'+(!!rd&&rd.level===x[0])+'">'+x[1]+'</button>';}).join('')+'</div>'+(rd?'<div class="note small" style="margin-top:8px">'+rd.text+'</div>':'')+'</div>';
+    h+='<div style="margin-top:14px"><div class="lbl">Как самочувствие?</div><div class="feel">'+[['green','Хорошо','t-rec'],['yellow','Так себе','t-food'],['red','Плохо','t-train']].map(function(x){return '<button class="'+x[2]+'" data-act="feel" data-v="'+x[0]+'" aria-pressed="'+(!!rd&&rd.level===x[0])+'">'+x[1]+'</button>';}).join('')+'</div>'+(rd?'<div class="note small" style="margin-top:8px">'+(plan.bjj?FEEL_BJJ[rd.level]:rd.text)+'</div>':'')+'</div>';
   }
-  if(plan.sess&&dw.length)h+='<div class="done-line">'+ICON.check+esc(dw[0].title)+' — готово</div>';
-  if(plan.run&&dr.length)h+='<div class="done-line">'+ICON.check+'Пробежка записана'+(dr[0].distKm?' · '+f1(dr[0].distKm)+' км':'')+'</div>';
+  if(dw.length)h+='<div class="done-line">'+ICON.check+esc(dw[0].title)+' — готово</div>';
+  if(db)h+='<div class="done-line">'+ICON.check+esc(bjjDoneTxt(db))+'</div>';
+  if(dr.length)h+='<div class="done-line">'+ICON.check+'Пробежка записана'+(dr[0].distKm?' · '+f1(dr[0].distKm)+' км':'')+'</div>';
   var btns='';
   if(plan.sess&&!dw.length)btns+='<button class="btn full t-train" data-act="startw" data-sess="'+plan.sess+'">Начать Силу '+plan.sess+'</button>';
-  if(plan.run&&!dr.length)btns+='<button class="btn full '+(plan.sess&&!dw.length?'ghost':'t-run')+'" data-act="runadd">Записать пробежку</button>';
+  if(plan.bjj)btns+='<button class="btn full '+(db?'ghost':'t-bjj')+'" data-act="bjjopen" data-d="'+d+'">'+(db?'Изменить отметку':'Отметить занятие')+'</button>';
+  if(plan.run&&!dr.length)btns+='<button class="btn full t-run" data-act="runadd">Записать пробежку</button>';
   if(btns)h+='<div class="stack" style="margin-top:12px;gap:8px">'+btns+'</div>';
   h+=planCtl(d,plan);
-  h+='<button class="linkbtn" data-act="otherw">'+(training?'Другая тренировка':'Всё же потренироваться')+'</button>';
+  h+='<button class="linkbtn" data-act="otherw">'+(must?'Другая тренировка':'Записать другую тренировку')+'</button>';
   return h+'</div>';
 }
+function dayCls(p){return p.sess?'t-train':(p.bjj?'t-bjj':(p.run?'t-run':'t-rec'));}
 function weekStrip(now){
   var mon=addDays(now,-wIdx(now));var h='<div class="week">';
   for(var i=0;i<7;i++){
     var dd=addDays(mon,i),k=ds(dd),p=dayPlan(dd),st=dayStatus(dd);
-    var letter=p.sess||(p.run?'Б':'—');
-    var cls=p.sess?'t-train':(p.run?'t-run':'t-rec');
-    var dot={done:'done',part:'plan',plan:'plan',miss:'miss',rest:'',skip:''}[st];
+    var letter=p.sess||(p.bjj?'Д':(p.run?'Б':'—')),cls=dayCls(p);
+    var dot={done:'done',plan:'plan',miss:'miss',opt:'miss',rest:'',skip:''}[st];
     h+='<div class="wd '+cls+(k===ds(now)?' today':'')+'"><span>'+WD[i]+'</span><b>'+dd.getDate()+'</b><span class="dot '+dot+'">'+(st==='done'?'✓':letter)+'</span></div>';
   }
   return h+'</div>';
@@ -886,7 +923,7 @@ function weekStrip(now){
 /* ---------- План ---------- */
 function stIcon(st){
   if(st==='done')return '<span class="st done" aria-label="выполнено">'+ICON.check+'</span>';
-  if(st==='part')return '<span class="st part" aria-label="частично">½</span>';
+  if(st==='opt')return '<span class="st miss" aria-label="по желанию"></span>';
   if(st==='plan')return '<span class="st plan" aria-label="по плану"></span>';
   if(st==='miss')return '<span class="st miss" aria-label="пропущено">×</span>';
   if(st==='skip')return '<span class="st" aria-label="перенесено или отменено">↷</span>';
@@ -894,12 +931,12 @@ function stIcon(st){
 }
 function scrPlan(){
   var now=new Date(),cur=progWeek(now),curC=Math.min(Math.max(cur,1),12),wn=ui.planWeek||curC,w=weekObj(wn),todayK=ds(now);
-  var h=topbar('План','Этап 1 из 5 · '+STAGES[0].name+' · '+STAGES[0].dates);
+  var h=topbar('План','Зал + джиу-джитсу · '+dShort(START)+' – '+dShort(addDays(START,83)));
   h+='<div class="stack">';
   // Где я сейчас
   h+='<div class="card hero t-rec">';
-  if(cur===0)h+='<span class="pill sc t-rec">Старт в понедельник, '+dShort(START)+'</span><h3 style="margin-top:10px">12 недель, 3 блока</h3><div class="small muted" style="margin-top:4px">Каждый блок — 3 рабочие недели и одна облегчённая. В неделю 3 силовые с кардио и 1 пробежка.</div>';
-  else if(cur>12)h+='<span class="pill sc t-rec">Готово</span><h3 style="margin-top:10px">Этап 1 завершён</h3>';
+  if(cur===0)h+='<span class="pill sc t-rec">Старт в понедельник, '+dShort(START)+'</span><h3 style="margin-top:10px">12 недель, 3 блока</h3><div class="small muted" style="margin-top:4px">В неделю 2 силовые, джиу-джитсу в среду и лёгкий бег по желанию. Каждая 4-я неделя облегчённая.</div>';
+  else if(cur>12)h+='<span class="pill sc t-rec">Готово</span><h3 style="margin-top:10px">Цикл завершён</h3>';
   else{var cw=weekObj(cur);h+='<span class="pill sc t-rec">Ты здесь</span><h3 style="margin-top:10px">Неделя '+cur+' из 12</h3><div class="small muted" style="margin-top:4px">Блок '+cw.blk+' «'+BLOCKS[cw.blk]+'» · '+cw.label.toLowerCase()+' · запас повторов '+cw.rir+'</div>';}
   h+='<div class="wk12">';
   [1,2,3].forEach(function(b){
@@ -915,19 +952,20 @@ function scrPlan(){
   h+='<div class="note small" style="margin-bottom:6px">'+esc(WNOTE[wn])+'</div>';
   for(var i=0;i<7;i++){
     var dd=addDays(ws,i),k=ds(dd),p=dayPlan(dd),st=dayStatus(dd);
-    var cls=p.sess?'t-train':(p.run?'t-run':'t-rec');
+    var cls=dayCls(p);
     h+='<button class="dayrow '+cls+(k===todayK?' today':'')+'" data-act="pday" data-d="'+k+'"><div class="dd"><span>'+WD[i]+'</span><b>'+dd.getDate()+'</b></div><div style="min-width:0"><div class="t">'+esc(p.title)+(k===todayK?' <i>· сегодня</i>':'')+'</div><div class="s">'+esc(daySub(p))+'</div></div>'+stIcon(st)+'</button>';
   }
-  h+='<div class="small muted" style="margin-top:8px">Нажми на день — покажу распорядок, упражнения и бег.</div></div>';
+  h+='<div class="small muted" style="margin-top:8px">Нажми на день — покажу распорядок, упражнения и веса.</div></div>';
   // Дальше
   var nx=nextTraining(now),up=upcoming(addDays(now,1),4);
   h+='<div class="card"><h2>Дальше по программе</h2>';
   if(nx)h+='<div class="next"><div class="dt">'+WD[wIdx(nx.d)]+', '+dShort(nx.d)+'</div><div><b>'+esc(nx.p.title)+'</b><div class="small muted">'+esc(daySub(nx.p))+'</div></div></div>';
   up.forEach(function(x){h+='<div class="next"><div class="dt">'+WD[wIdx(x.d)]+', '+dShort(x.d)+'</div><div>'+esc(x.t)+'</div></div>';});
   h+='</div>';
-  // Этапы
+  h+='<div class="card"><h2>Как сочетать зал и джиу-джитсу</h2><ul class="tips">'+RULES.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul></div>';
+  // HYROX на паузе
   var crit=(profile()&&profile().criteria)||{};
-  h+='<div class="card"><h2>Путь к HYROX · 5 этапов</h2>'+STAGES.map(function(st,si){var dn=st.crit.filter(function(c,ci){return crit['s'+st.n+'-'+ci];}).length;return '<button class="stg'+(si===0?' on':'')+'" data-act="stage" data-i="'+si+'"><span class="n">'+st.n+'</span><span style="min-width:0"><span style="display:block;font-weight:600">'+st.name+(si===0?' <span class="small muted">· сейчас</span>':'')+'</span><span class="small muted" style="display:block">'+st.dates+'</span></span><span class="small mono muted">'+dn+'/'+st.crit.length+'</span></button>';}).join('')+'<div class="small muted" style="margin-top:8px">Нажми на этап — увидишь критерии перехода к следующему.</div></div>';
+  h+='<div class="card"><details class="exd" style="margin-top:0;border-top:0;padding-top:0"><summary>Путь к HYROX — на паузе</summary><p class="small muted" style="margin:4px 0 8px">Отметки сохранены. Вернёшься — сдвинем даты этапов.</p>'+STAGES.map(function(st,si){var dn=st.crit.filter(function(c,ci){return crit['s'+st.n+'-'+ci];}).length;return '<button class="stg" data-act="stage" data-i="'+si+'"><span class="n">'+st.n+'</span><span style="min-width:0;font-weight:600">'+st.name+'</span><span class="small mono muted">'+dn+'/'+st.crit.length+'</span></button>';}).join('')+'</details></div>';
   return h+'</div>';
 }
 function dayBody(k){
@@ -936,24 +974,26 @@ function dayBody(k){
   if(p.text)b+='<p class="small muted" style="margin:0">'+esc(p.text)+'</p>';
   b+=workToggle(k,p).replace('margin-top:12px','margin-top:0');
   b+=planCtl(k,p).replace('margin-top:12px','margin-top:0').replace('margin-top:10px','margin-top:0');
-  if(p.sess){var items=sessionPlan(p.sess,p.week);b+='<div><div class="lbl">Сила '+p.sess+' · '+SESS[p.sess].title+' · нажми на упражнение — покажу технику</div><div>'+items.map(function(it,i){return '<button class="exline" data-act="tech" data-ex="'+it.exId+'"><span>'+(i+1)+'. '+esc(EX[it.exId].name)+'</span><span class="mono muted" style="text-align:right">'+esc(it.sets)+wLine(it)+'</span></button>';}).join('')+'</div></div>';}
+  if(p.sess){var adv=bjjAdvice(d);if(adv)b+='<div class="warnbox small">'+adv+'</div>';b+='<div><div class="lbl">Сила '+p.sess+' · '+SESS[p.sess].title+' · нажми на упражнение — покажу технику</div><div>'+exList(p.sess,p.week)+'</div></div>';}
+  if(p.bjj)b+=bjjHowHtml(true);
   if(p.run)b+='<div><div class="lbl">Бег</div><div class="note small">'+runTag(p.run)+'<div class="muted" style="margin-top:6px">'+esc(RUN_HOW[p.run[0]]||'')+'</div></div></div>';
-  var dw=doneWorkouts().filter(function(w){return w.date===k;}),dr=allRuns().filter(function(r){return r.date===k;});
-  if(dw.length||dr.length)b+='<div class="list">'+dw.map(function(w){return '<button class="item" data-act="wdetail" data-id="'+esc(w.id)+'"><span class="num ok">'+ICON.check+'</span><div class="grow"><div class="t">'+esc(w.title)+'</div><div class="d">'+(w.exercises||[]).length+' упражнений</div></div></button>';}).join('')+dr.map(function(r){return '<button class="item" data-act="runedit" data-id="'+esc(r.id)+'"><span class="num ok">'+ICON.check+'</span><div class="grow"><div class="t">Пробежка · '+f1(r.distKm||0)+' км</div><div class="d">'+(r.timeSec?fmtDur(r.timeSec):'')+'</div></div></button>';}).join('')+'</div>';
+  var dw=doneWorkouts().filter(function(w){return w.date===k;}),dr=allRuns().filter(function(r){return r.date===k;}),db=bjjLog(k);
+  if(dw.length||dr.length||db)b+='<div class="list">'+dw.map(function(w){return '<button class="item" data-act="wdetail" data-id="'+esc(w.id)+'"><span class="num ok">'+ICON.check+'</span><div class="grow"><div class="t">'+esc(w.title)+'</div><div class="d">'+(w.exercises||[]).length+' упражнений</div></div></button>';}).join('')+(db?'<button class="item" data-act="bjjopen" data-d="'+k+'"><span class="num ok t-bjj" style="background:var(--bjj)">'+ICON.check+'</span><div class="grow"><div class="t">'+esc(bjjDoneTxt(db))+'</div></div></button>':'')+dr.map(function(r){return '<button class="item" data-act="runedit" data-id="'+esc(r.id)+'"><span class="num ok">'+ICON.check+'</span><div class="grow"><div class="t">Пробежка · '+f1(r.distKm||0)+' км</div><div class="d">'+(r.timeSec?fmtDur(r.timeSec):'')+'</div></div></button>';}).join('')+'</div>';
   if(isToday&&p.sess&&!dw.length)b+='<button class="btn full t-train" data-act="startw" data-sess="'+p.sess+'">Начать Силу '+p.sess+'</button>';
-  if((isToday||past)&&p.run&&!dr.length)b+='<button class="btn full '+(isToday&&p.sess&&!dw.length?'ghost':'t-run')+'" data-act="runadd" data-date="'+k+'">Записать пробежку</button>';
+  if((isToday||past)&&p.bjj&&!db)b+='<button class="btn full t-bjj" data-act="bjjopen" data-d="'+k+'">Отметить занятие</button>';
+  if((isToday||past)&&p.run&&!dr.length)b+='<button class="btn full t-run" data-act="runadd" data-date="'+k+'">Записать пробежку</button>';
   b+='<div><div class="lbl">Распорядок дня</div><div class="tl" style="margin-top:0">'+rt.map(function(x){return tlRow(x);}).join('')+'</div></div>';
   return b+'</div>';
 }
 function sheetDay(k){var d=pd(k);openSheet(WDF[wIdx(d)]+', '+d.getDate()+' '+MON_G[d.getMonth()],dayBody(k));}
 function stageBody(i){
   var st=STAGES[i],crit=(profile()&&profile().criteria)||{};
-  return '<div data-stage="'+i+'"><p class="small muted" style="margin-top:0">'+st.dates+'. Отмечай критерии по мере выполнения. Когда выполнены все — переходим к следующему этапу.</p><div class="list">'+st.crit.map(function(c,ci){var key='s'+st.n+'-'+ci,on=!!crit[key];return '<button class="crit" data-act="crit" data-k="'+key+'" aria-pressed="'+on+'"><span class="bx">'+ICON.check+'</span><span>'+esc(c)+'</span></button>';}).join('')+'</div></div>';
+  return '<div data-stage="'+i+'"><p class="small muted" style="margin-top:0">HYROX на паузе. Критерии можно отмечать и сейчас: они сохранятся.</p><div class="list">'+st.crit.map(function(c,ci){var key='s'+st.n+'-'+ci,on=!!crit[key];return '<button class="crit" data-act="crit" data-k="'+key+'" aria-pressed="'+on+'"><span class="bx">'+ICON.check+'</span><span>'+esc(c)+'</span></button>';}).join('')+'</div></div>';
 }
 function sheetStage(i){openSheet('Этап '+STAGES[i].n+' · '+STAGES[i].name,stageBody(i));}
 function sheetOther(){
   var n=Math.min(Math.max(progWeek(new Date()),1),12);
-  openSheet('Другая тренировка','<p class="small muted" style="margin-top:0">Тренировка сдвинулась на другой день — начни её здесь. Упражнения — по неделе '+n+'.</p><div class="list">'+['A','B','C'].map(function(L){return '<button class="item" data-act="startw" data-sess="'+L+'"><div class="grow"><div class="t">Сила '+L+' · '+SESS[L].title+'</div><div class="d">'+sessionPlan(L,n).length+' упражнений</div></div>'+ICON.right+'</button>';}).join('')+'<button class="item" data-act="startw" data-sess="free"><div class="grow"><div class="t">Своя тренировка</div><div class="d">Пустая — упражнения добавишь сам</div></div>'+ICON.right+'</button><button class="item" data-act="runadd"><div class="grow"><div class="t">Пробежка вне плана</div><div class="d">Записать дистанцию и время</div></div>'+ICON.right+'</button></div>');
+  openSheet('Другая тренировка','<p class="small muted" style="margin-top:0">Тренировка сдвинулась на другой день — начни её здесь. Упражнения — по неделе '+n+'.</p><div class="list">'+['A','B'].map(function(L){return '<button class="item" data-act="startw" data-sess="'+L+'"><div class="grow"><div class="t">Сила '+L+' · '+SESS[L].title+'</div><div class="d">'+sessionPlan(L,n).length+' упражнений</div></div>'+ICON.right+'</button>';}).join('')+'<button class="item" data-act="startw" data-sess="free"><div class="grow"><div class="t">Своя тренировка</div><div class="d">Пустая — упражнения добавишь сам</div></div>'+ICON.right+'</button><button class="item" data-act="bjjopen" data-d="'+ds(new Date())+'"><div class="grow"><div class="t">Джиу-джитсу</div><div class="d">Отметить занятие сегодня</div></div>'+ICON.right+'</button><button class="item" data-act="runadd"><div class="grow"><div class="t">Пробежка</div><div class="d">Записать дистанцию и время</div></div>'+ICON.right+'</button></div>');
 }
 
 /* ---------- Тренировка ---------- */
@@ -964,12 +1004,12 @@ function startWorkout(L){
   var exs=[];
   if(L!=='free'){
     sessionPlan(L,n).forEach(function(it){
-      var ps=parseSets(it.sets);var sg=suggestion(it.exId,ps.hi,null);var lp=lastPerf(it.exId,null);
+      var ps=parseSets(it.sets);var sg=suggestion(it.exId,ps.hi,null,it.ease);var lp=lastPerf(it.exId,null);
       var sw=startWeight(it.exId);var sets=[];for(var i=0;i<ps.n;i++){var lw=lp&&lp.sets[i]?lp.sets[i].w:(lp?lp.sets[lp.sets.length-1].w:null);sets.push({w:sg&&sg.w!=null?sg.w:(lw!=null?lw:sw),r:null,rir:null,done:false});}
       exs.push({exId:it.exId,name:EX[it.exId].name,target:it.sets,rest:it.rest,restSec:parseRest(it.rest),unit:ps.unit,lo:ps.lo,hi:ps.hi,note:it.note,sugg:sg?sg.text:null,sets:sets});
     });
   }
-  var body={id:id,date:ds(now),session:L,week:n,title:L==='free'?'Своя тренировка':'Сила '+L+' · '+SESS[L].title,status:'active',startedAt:Date.now(),exercises:exs};
+  var body={id:id,date:ds(now),session:L,week:n,title:L==='free'?'Своя тренировка':'Сила '+L+' · '+SESS[L].title,status:'active',light:L!=='free'&&(!!weekObj(n).dl||n===1),startedAt:Date.now(),exercises:exs};
   ui.exOpen=null;ui.inWorkout=true;put('workouts',id,body);tab='home';lsSet('hxapp.tab',tab);render();window.scrollTo(0,0);
   try{if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){});}catch(e){}
 }
@@ -1038,38 +1078,38 @@ function scrFood(){
 /* ---------- Прогресс ---------- */
 function scrStats(){
   var now=new Date(),d=ds(now),mon=addDays(now,-wIdx(now));
-  var h=topbar('Прогресс','Главные показатели этапа 1');
+  var h=topbar('Прогресс','Главные показатели');
   h+='<div class="stack">';
   // Неделя
-  var sP=0,sD=0,rP=0,rD=0;
+  var sP=0,sD=0,bP=0,bD=0;
   for(var i=0;i<7;i++){var dd=addDays(mon,i),k=ds(dd),p=dayPlan(dd);
-    if(p.sess){sP++;if(doneWorkouts().some(function(w){return w.date===k;}))sD++;}
-    if(p.run){rP++;if(allRuns().some(function(r){return r.date===k;}))rD++;}}
-  var km=weekKm(),tot=doneWorkouts().length,totR=allRuns().length;
-  if(!sP&&!rP&&progWeek(now)===0)h+='<div class="card"><h2>Эта неделя</h2><div class="small muted">Программа стартует в понедельник, 9 ноября. Здесь будет видно, сколько тренировок и пробежек недели уже сделано.</div></div>';
-  else h+='<div class="card"><h2>Эта неделя</h2><div class="kv"><div><div class="mid">'+sD+' из '+sP+'</div><div class="small muted">силовых</div></div><div><div class="mid">'+rD+' из '+rP+'</div><div class="small muted">пробежек · '+f1(km)+' км</div></div></div><div class="small muted" style="margin-top:10px">С начала программы: '+tot+' '+plural(tot,'тренировка','тренировки','тренировок')+', '+totR+' '+plural(totR,'пробежка','пробежки','пробежек')+'.</div></div>';
+    if(p.sess)sP++;if(doneWorkouts().some(function(w){return w.date===k;}))sD++;
+    if(p.bjj)bP++;if(bjjLog(k))bD++;}
+  var km=weekKm(),tot=doneWorkouts().length,totR=allRuns().length,bjDays=Object.keys(S.data.days).filter(function(x){return bjjLog(x);}),totB=bjDays.length;
+  h+='<div class="card"><h2>Эта неделя</h2><div class="kv"><div><div class="mid">'+sD+(sP?' из '+sP:'')+'</div><div class="small muted">силовых</div></div><div><div class="mid">'+bD+(bP?' из '+bP:'')+'</div><div class="small muted">джиу-джитсу'+(km?' · бег '+f1(km)+' км':'')+'</div></div></div><div class="small muted" style="margin-top:10px">За всё время: '+tot+' '+plural(tot,'силовая','силовые','силовых')+', '+totB+' '+plural(totB,'занятие','занятия','занятий')+' джиу-джитсу, '+totR+' '+plural(totR,'пробежка','пробежки','пробежек')+'.</div></div>';
   // Цели этапа 1
   var b=bestSet('bench'),t=bestSet('trap'),pu=maxReps('pullup');
   var longEasy=allRuns().filter(function(r){return r.type==='easy'||r.type==='long';}).reduce(function(m,r){return Math.max(m,r.timeSec||0);},0);
   var ws=weightStats(d);
   var tiles=[
-    ['Вес, среднее 7 дней',ws.avg!=null?f1(ws.avg)+' кг':'—','цель к январю: 75–76 кг'],
+    ['Вес, среднее 7 дней',ws.avg!=null?f1(ws.avg)+' кг':'—','цель к марту: 75–76 кг'],
     ['Жим лёжа',b?fkg(b.w)+' × '+b.r:'—','цель: 70–75 кг × 5'],
     ['Трэп-гриф',t?fkg(t.w)+' × '+t.r:'—','цель: ≈100 кг × 5'],
     ['Подтягивания',pu?pu+' раз':'—','цель: 13–15'],
-    ['Бег без остановки',longEasy?fmtDur(longEasy):'—','цель: 30 минут'],
-    ['Пробежек всего',String(totR),'1 в неделю, в воскресенье']
+    ['Бег без остановки',longEasy?fmtDur(longEasy):'—','поддерживаем 20–30 минут'],
+    ['Джиу-джитсу',String(totB),'цель: 10 занятий за 12 недель']
   ];
-  h+='<div><div class="lbl" style="margin-left:2px">Цели этапа 1 · лучший результат</div><div class="kv">'+tiles.map(function(x){return '<div class="kpi"><div class="l">'+x[0]+'</div><div class="v">'+x[1]+'</div><div class="s">'+x[2]+'</div></div>';}).join('')+'</div></div>';
+  h+='<div><div class="lbl" style="margin-left:2px">Лучший результат и цель к концу цикла</div><div class="kv">'+tiles.map(function(x){return '<div class="kpi"><div class="l">'+x[0]+'</div><div class="v">'+x[1]+'</div><div class="s">'+x[2]+'</div></div>';}).join('')+'</div></div>';
   if(ws.delta!=null)h+='<div class="note small"><span class="mono">'+(ws.delta>=0?'+':'−')+f1(Math.abs(ws.delta))+' кг за неделю.</span> '+ws.verdict.t+'</div>';
   else h+='<div class="note small muted">Вес взвешивай каждое утро во вкладке «Питание». Через неделю здесь появится, растёт ли он по плану: +0,1–0,25 кг в неделю.</div>';
   // История
-  var hist=[];doneWorkouts().forEach(function(w){hist.push({k:'w',date:w.date,at:w.startedAt||0,o:w});});allRuns().forEach(function(r){hist.push({k:'r',date:r.date,at:r.createdAt||0,o:r});});
+  var hist=[];doneWorkouts().forEach(function(w){hist.push({k:'w',date:w.date,at:w.startedAt||0,o:w});});allRuns().forEach(function(r){hist.push({k:'r',date:r.date,at:r.createdAt||0,o:r});});bjDays.forEach(function(x){hist.push({k:'b',date:x,at:bjjLog(x).at||0,o:bjjLog(x)});});
   hist.sort(function(a,b){return a.date<b.date?1:(a.date>b.date?-1:b.at-a.at);});
   var show=ui.histAll?hist:hist.slice(0,6);
   h+='<div class="card"><h2>История</h2>';
-  if(!hist.length)h+='<div class="empty">Здесь появятся тренировки и пробежки.</div>';
+  if(!hist.length)h+='<div class="empty">Здесь появятся тренировки, джиу-джитсу и пробежки.</div>';
   else h+='<div class="list">'+show.map(function(x){
+    if(x.k==='b')return '<button class="item" data-act="bjjopen" data-d="'+x.date+'"><span class="num" style="background:var(--bjj);color:var(--on-accent)">Д</span><div class="grow"><div class="t">Джиу-джитсу · '+(LOAD[x.o.load]||'отмечено')+'</div><div class="d">'+dShort(pd(x.date))+' · '+(x.o.min||90)+' мин'+((x.o.pain||[]).length?' · болит: '+x.o.pain.map(function(z){return PAIN[z]?PAIN[z][0].toLowerCase():'';}).join(', '):'')+'</div></div></button>';
     if(x.k==='w'){var wk=x.o,dur=wk.endedAt&&wk.startedAt?Math.round((wk.endedAt-wk.startedAt)/60000):null;return '<button class="item" data-act="wdetail" data-id="'+esc(wk.id)+'"><span class="num ok t-train">'+(wk.session&&wk.session!=='free'?wk.session:'С')+'</span><div class="grow"><div class="t">'+esc(wk.title||'Тренировка')+'</div><div class="d">'+dShort(pd(wk.date))+(dur?' · '+dur+' мин':'')+'</div></div><div class="r">'+(wk.volume?Math.round(wk.volume).toLocaleString('ru-RU')+' кг':'')+'</div></button>';}
     var r=x.o,p=pace(r);return '<button class="item" data-act="runedit" data-id="'+esc(r.id)+'"><span class="num" style="background:var(--run);color:var(--on-accent)">Б</span><div class="grow"><div class="t">'+(RUNTYPES[r.type]||'Бег')+' · '+f1(r.distKm||0)+' км</div><div class="d">'+dShort(pd(r.date))+(r.hr?' · пульс '+r.hr:'')+'</div></div><div class="r">'+(r.timeSec?fmtDur(r.timeSec):'')+(p?'<br><span class="muted">'+fmtDur(p)+'/км</span>':'')+'</div></button>';
   }).join('')+'</div>'+(hist.length>6?'<button class="linkbtn" data-act="histall">'+(ui.histAll?'Свернуть':'Показать всё ('+hist.length+')')+'</button>':'');
@@ -1129,7 +1169,8 @@ function sheetSettings(){
    '<button class="btn full t-food" data-act="pfsave">Сохранить профиль</button>'+
    '<div class="lbl" style="margin-top:8px">Данные</div><div class="note small">Хранилище: '+(S.mode==='local'?'только это устройство — раз в неделю делай экспорт':'облако, синхронизируется между устройствами')+'. Записей: дней '+Object.keys(S.data.days).length+', тренировок '+Object.keys(S.data.workouts).length+', пробежек '+Object.keys(S.data.runs).length+'.</div>'+
    '<div class="grid2"><button class="btn ghost" data-act="export">Экспорт JSON</button><label class="btn ghost" for="imp-file" style="cursor:pointer">Импорт JSON</label></div><input type="file" id="imp-file" accept="application/json,.json" hidden data-ch="import"><div id="export-out"></div>'+
-   '<div class="lbl" style="margin-top:8px">Расписание, под которое построен план</div><div class="note small">'+WDF.map(function(n,i){var s=SHIFTS[i];return '<div class="row between" style="padding:3px 0"><span>'+n+'</span><span class="mono muted" style="text-align:right">'+(STUDY_END[i]?'учёба до '+STUDY_END[i]:'без учёбы')+' · '+(s?(SHIFT_OPT[i]?'иногда ':'')+'смена '+shiftTxt(s):'без смены')+'</span></div>';}).join('')+'<div class="muted" style="margin-top:6px">Пятничную смену отмечай на экране «Сегодня» или в «Плане». Поменялось расписание — напиши мне, перестрою тренировки.</div></div></div>';
+   '<div class="lbl" style="margin-top:8px">Джиу-джитсу по средам</div><div class="grid2"><div class="field"><label for="bc-time">Начало</label><select class="in" id="bc-time" data-ch="bjcfg">'+timeOpts(bjjCfg().time,'16:30','21:00')+'</select></div><div class="field"><label for="bc-min">Длительность</label><select class="in" id="bc-min" data-ch="bjcfg">'+[60,75,90,105,120].map(function(m){return '<option value="'+m+'"'+(m===bjjCfg().min?' selected':'')+'>'+m+' минут</option>';}).join('')+'</select></div></div>'+
+   '<div class="lbl" style="margin-top:8px">Расписание, под которое построен план</div><div class="note small">'+WDF.map(function(n,i){var s=SHIFTS[i];return '<div class="row between" style="padding:3px 0"><span>'+n+'</span><span class="mono muted" style="text-align:right">'+(STUDY_END[i]?'учёба до '+STUDY_END[i]:'без учёбы')+' · '+(s?(SHIFT_OPT[i]?'иногда ':'')+'смена '+shiftTxt(s):(i===2?'джиу-джитсу '+bjjSpan():'без смены'))+'</span></div>';}).join('')+'<div class="muted" style="margin-top:6px">Пятничную смену отмечай на экране «Сегодня» или в «Плане». Поменялось расписание — напиши мне, перестрою тренировки.</div></div></div>';
   openSheet('Профиль и настройки',body);
 }
 
@@ -1191,6 +1232,17 @@ function sheetWorkout(id){
   var body='<div class="small muted">'+dLong(pd(wk.date))+(wk.volume?' · тоннаж '+Math.round(wk.volume).toLocaleString('ru-RU')+' кг':'')+'</div><div class="stack" style="margin-top:10px">'+(wk.exercises||[]).map(function(ex){var s=doneSets(ex);return '<div class="note"><div style="font-weight:600">'+esc(ex.name)+'</div><div class="mono small">'+(s.length?s.map(function(x){return fkg(x.w)+'×'+x.r+(x.rir!=null?' ('+x.rir+')':'');}).join(' · '):'не выполнено')+'</div></div>';}).join('')+(wk.notes?'<div class="note small">'+esc(wk.notes)+'</div>':'')+'<button class="btn danger full" data-act="wdel" data-id="'+esc(wk.id)+'">Удалить тренировку</button></div>';
   openSheet(wk.title||'Тренировка',body);
 }
+var bjSel=null;
+function sheetBjj(k){
+  var b=bjjLog(k);bjSel={k:k,load:b?b.load:'mid',pain:b?(b.pain||[]).slice():[]};
+  var mn=b?b.min:bjjCfg().min;
+  openSheet('Джиу-джитсу · '+dRef(pd(k)),'<div class="stack"><div class="field"><label>Насколько тяжело было</label><div class="feel">'+[['easy','Легко','t-rec'],['mid','Нормально','t-food'],['hard','Тяжело','t-train']].map(function(x){return '<button class="'+x[2]+'" data-act="bjload" data-v="'+x[0]+'" aria-pressed="'+(bjSel.load===x[0])+'">'+x[1]+'</button>';}).join('')+'</div></div>'+
+    '<div class="field"><label>Что болит после занятия</label><div class="wrap-row">'+Object.keys(PAIN).map(function(x){return '<button class="chip t-train" data-act="bjpain" data-v="'+x+'" aria-pressed="'+(bjSel.pain.indexOf(x)>=0)+'">'+PAIN[x][0]+'</button>';}).join('')+'</div></div>'+
+    '<div class="field"><label for="bj-min">Длительность</label><select class="in" id="bj-min">'+[45,60,75,90,105,120].map(function(m){return '<option value="'+m+'"'+(m===mn?' selected':'')+'>'+m+' минут</option>';}).join('')+'</select></div>'+
+    '<div class="field"><label for="bj-note">Заметка: что изучали, самочувствие</label><textarea class="in" id="bj-note">'+esc(b&&b.note||'')+'</textarea></div>'+
+    '<p class="small muted" style="margin:0">По этой отметке приложение подскажет, как облегчить ближайшую силовую.</p>'+
+    '<div class="'+(b?'grid2':'')+'">'+(b?'<button class="btn danger" data-act="bjdel">Удалить</button>':'')+'<button class="btn t-bjj'+(b?'':' full')+'" data-act="bjsave">Сохранить</button></div></div>');
+}
 function sheetAddEx(){
   var keys=Object.keys(EX);openSheet('Добавить упражнение','<div class="list">'+keys.map(function(k){return '<button class="item" data-act="addexpick" data-ex="'+k+'"><div class="grow"><div class="t">'+esc(EX[k].name)+'</div><div class="d">'+esc(EX[k].why)+'</div></div></button>';}).join('')+'</div>');
 }
@@ -1200,8 +1252,8 @@ function sheetAddEx(){
 function startWeight(exId){var e=EX[exId];if(!e||!e.start)return null;var m=/(\d+(?:,\d+)?)(?:\s*[–-]\s*\d+(?:,\d+)?)?\s*кг/.exec(e.start);return m?parseFloat(m[1].replace(',','.')):null;}
 function perDumbbell(exId){var e=EX[exId];return !!(e&&/^2\s*×/.test(e.start||''));}
 /* Какой вес брать: после первой тренировки — по прогрессии, до неё — стартовый из программы */
-function recWeight(exId,hi){var sg=suggestion(exId,hi,null);if(sg&&sg.w!=null)return fkg(sg.w)+' кг'+(perDumbbell(exId)?' (гантель)':'');var e=EX[exId];return e&&e.start&&/кг/.test(e.start)?e.start:'';}
-function wLine(it){var w=recWeight(it.exId,parseSets(it.sets).hi);return w?'<br>'+esc(w):'';}
+function recWeight(exId,hi,ease){var sg=suggestion(exId,hi,null,ease);if(sg&&sg.w!=null)return fkg(sg.w)+' кг'+(perDumbbell(exId)?' (гантель)':'');var e=EX[exId];return e&&e.start&&/кг/.test(e.start)?e.start:'';}
+function wLine(it){var w=recWeight(it.exId,parseSets(it.sets).hi,it.ease);return w?'<br>'+esc(w):'';}
 
 /* ================= Перенос и отмена тренировок ================= */
 function dWd(d){return WDF[wIdx(d)].toLowerCase()+', '+dShort(d);}
@@ -1213,7 +1265,9 @@ function planCtl(k,p){
   if(k<ds(new Date())||p.pre||p.after)return '';
   if(p.skipped)return '<button class="btn sm ghost full" style="margin-top:12px" data-act="unskip" data-d="'+k+'">Вернуть тренировку по плану</button>';
   if(p.moved)return '<button class="btn sm ghost full" style="margin-top:12px" data-act="unmove" data-d="'+k+'">Вернуть на '+dRef(pd(p.movedFrom))+'</button>';
-  if((p.sess||p.run)&&dayStatus(pd(k))!=='done')return '<div class="grid2" style="margin-top:10px"><button class="btn sm ghost" data-act="mvopen" data-d="'+k+'">Перенести</button><button class="btn sm ghost" data-act="skipday" data-d="'+k+'">Отменить</button></div>';
+  if(p.opt||!hasTrain(p)||dayStatus(pd(k))==='done')return '';
+  if(p.bjj)return '<button class="btn sm ghost full" style="margin-top:10px" data-act="skipday" data-d="'+k+'">Занятия не будет</button>';
+  if(p.sess)return '<div class="grid2" style="margin-top:10px"><button class="btn sm ghost" data-act="mvopen" data-d="'+k+'">Перенести</button><button class="btn sm ghost" data-act="skipday" data-d="'+k+'">Отменить</button></div>';
   return '';
 }
 function sheetMove(k){
@@ -1221,7 +1275,7 @@ function sheetMove(k){
   var start=pd(todayK>ds(START)?todayK:ds(START)),opts='';
   for(var i=0;i<10;i++){
     var d2=addDays(start,i),k2=ds(d2);if(k2===k)continue;var p2=dayPlan(d2);if(p2.after)break;
-    var busy=!!(p2.sess||p2.run);var note=busy?'уже '+p2.title.toLowerCase():((STUDY_END[wIdx(d2)]?'учёба до '+STUDY_END[wIdx(d2)]+' · ':'')+(p2.shift?'смена '+shiftTxt(p2.shift):'без смены'));
+    var busy=hasTrain(p2)&&!p2.opt;var note=busy?'уже '+p2.title.toLowerCase():((STUDY_END[wIdx(d2)]?'учёба до '+STUDY_END[wIdx(d2)]+' · ':'')+(p2.shift?'смена '+shiftTxt(p2.shift):'без смены'));
     opts+='<button class="item" data-act="mvto" data-from="'+k+'" data-to="'+k2+'"'+(busy?' disabled style="opacity:.45"':'')+'><div class="grow"><div class="t">'+WDF[wIdx(d2)]+', '+dShort(d2)+'</div><div class="d">'+esc(note)+'</div></div>'+(busy?'':ICON.right)+'</button>';
   }
   openSheet('Перенести: '+p.title,'<div class="stack"><div class="field"><label for="mv-time">Время начала</label><select class="in" id="mv-time">'+timeOpts(t0,'06:00','21:30')+'</select></div><div class="lbl" style="margin:0">На какой день</div><div class="list">'+opts+'</div><p class="small muted" style="margin:0">Напоминания перестроятся сами. Дни, где уже есть тренировка, недоступны.</p></div>');
@@ -1231,12 +1285,14 @@ function moveWarn(k2,time){
   var d2=pd(k2),i=wIdx(d2),p2=dayPlan(d2),t=tm(time),w=[];
   if(STUDY_END[i]&&t<tm(STUDY_END[i])+15)w.push('в этот день учёба до '+STUDY_END[i]);
   if(p2.shift&&t+150>tm(p2.shift[0]))w.push('до смены в '+p2.shift[0]+' не останется времени на тренировку, еду и дорогу');
+  if(dayPlan(addDays(d2,1)).bjj)w.push('на следующий день джиу-джитсу, ноги и хват не успеют отдохнуть');
+  if(dayPlan(addDays(d2,-1)).bjj)w.push('накануне было джиу-джитсу, тело ещё не восстановилось');
   return w.length?'Внимание: '+w.join(', ')+'.':'';
 }
 function doMove(from,to,time){
   var p=dayPlan(pd(from));
-  editDay(from,function(b){b.skip=true;b.movedTo=to;});
-  editDay(to,function(b){b.extra={sess:p.sess,run:p.run,time:time,from:from,week:p.week,title:p.title};});
+  editDay(from,function(b){b.pv=2;b.skip=true;b.movedTo=to;});
+  editDay(to,function(b){b.pv=2;b.extra={sess:p.sess,time:time,from:from,week:p.week,title:p.title};});
   toast('Перенесено на '+dRef(pd(to))+', '+time);
 }
 
@@ -1245,7 +1301,7 @@ function doMove(from,to,time){
    Всегда: начатая и брошенная без единого подхода тренировка через 3 часа исчезает;
    незавершённая со вчерашнего дня, но с подходами — сохраняется как выполненная. */
 function cleanupWorkouts(){
-  var now=Date.now(),todayK=ds(new Date()),startK=ds(START),first=!lsGet('hxapp.mig2',false);
+  var now=Date.now(),todayK=ds(new Date()),startK='2026-11-09',first=!lsGet('hxapp.mig2',false);
   allWorkouts().forEach(function(w){
     var any=(w.exercises||[]).some(function(ex){return doneSets(ex).length;});
     if(first&&w.date<startK){put('workouts',w.id,null);return;}
@@ -1284,13 +1340,13 @@ function buildReminders(){
   for(var i=0;i<=42;i++){
     var d=addDays(base,i),k=ds(d),p=dayPlan(d);
     if(p.after)break;
-    if(!(p.sess||p.run)||dayStatus(d)==='done')continue;
-    var tr=p.items.filter(function(x){return x.k==='train'||x.k==='run';});
+    if(!hasTrain(p)||p.opt||dayStatus(d)==='done')continue;
+    var tr=p.items.filter(function(x){return x.k==='train'||x.k==='bjj';});
     var t0=tr.length?tr[0].t.split('–')[0]:'12:00',startTs=warsawTs(d,t0);
     var lines=tr.map(function(x){return x.t.split('–')[0]+' — '+x.b;}).join('; ');
     var wk=weekObj(p.week);
-    if(n.pre){var at=warsawTs(addDays(d,-1),n.pre);if(at>now)out.push({key:'pre:'+k,at:at,title:'Завтра: '+p.title,body:WDF[wIdx(d)]+', '+d.getDate()+' '+MON_G[d.getMonth()]+'. '+lines+'. '+(p.sess?'Собери форму, бутылку и еду на после тренировки.':'Кроссовки и бутылка воды.')});}
-    if(n.day){var at2=n.day.charAt(0)==='-'?startTs+Number(n.day)*60000:warsawTs(d,n.day);if(at2>now&&at2<startTs)out.push({key:'day:'+k,at:at2,title:'Сегодня в '+t0+' — '+p.title,body:lines+'. Неделя '+p.week+(wk.dl?', облегчённая':', запас '+wk.rir)+'. '+(p.sess?'Нажми «Начать» в приложении, когда будешь в зале.':'После пробежки запиши её в приложении.')});}
+    if(n.pre){var at=warsawTs(addDays(d,-1),n.pre);if(at>now)out.push({key:'pre:'+k,at:at,title:'Завтра: '+p.title,body:WDF[wIdx(d)]+', '+d.getDate()+' '+MON_G[d.getMonth()]+'. '+lines+'. '+(p.sess?'Собери форму, бутылку и еду на после тренировки.':'Собери форму, капу, полотенце и воду. Сегодня без тяжёлой нагрузки.')});}
+    if(n.day){var at2=n.day.charAt(0)==='-'?startTs+Number(n.day)*60000:warsawTs(d,n.day);if(at2>now&&at2<startTs)out.push({key:'day:'+k,at:at2,title:'Сегодня в '+t0+' — '+p.title,body:p.sess?lines+'. Неделя '+p.week+(wk.dl?', облегчённая':', запас '+wk.rir)+'. Нажми «Начать» в приложении, когда будешь в зале.':'За час — банан и вода. Возьми форму и капу. Стучи рано, спарринги на 60–70%.'});}
   }
   return out;
 }
@@ -1359,9 +1415,14 @@ var A={
     confirmSheet('Начать '+(L==='free'?'свою тренировку':'Силу '+L)+'?',(tp.sess?'По плану сегодня — Сила '+tp.sess+'. ':'По плану сегодня силовой нет. ')+'Если нажал случайно — нажми «Назад».','Начать',function(){startWorkout(L);},'t-train');},
   wresume:function(){ui.inWorkout=true;ui.exOpen=null;render();window.scrollTo(0,0);},
   wmin:function(){ui.inWorkout=false;render();window.scrollTo(0,0);},
+  bjjopen:function(el){sheetBjj(el.dataset.d);},
+  bjload:function(el){bjSel.load=el.dataset.v;el.parentNode.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',String(b===el));});},
+  bjpain:function(el){var v=el.dataset.v,i=bjSel.pain.indexOf(v);if(i>=0)bjSel.pain.splice(i,1);else bjSel.pain.push(v);el.setAttribute('aria-pressed',String(i<0));},
+  bjsave:function(){var k=bjSel.k,b={min:Number($('#bj-min').value)||90,load:bjSel.load,pain:bjSel.pain.slice(),note:$('#bj-note').value.trim(),at:Date.now()};editDay(k,function(x){x.bjj=b;});closeSheet();toast('Занятие отмечено');},
+  bjdel:function(){var k=bjSel.k;editDay(k,function(x){delete x.bjj;});closeSheet();toast('Отметка удалена');},
   mvopen:function(el){sheetMove(el.dataset.d);},
   mvto:function(el){if(el.disabled)return;var from=el.dataset.from,to=el.dataset.to,time=$('#mv-time').value,w=moveWarn(to,time);var go=function(){doMove(from,to,time);};if(w)confirmSheet('Перенести на это время?',w+' Всё равно перенести?','Перенести',go,'t-rec');else{closeSheet();go();}},
-  skipday:function(el){var k=el.dataset.d,p=dayPlan(pd(k));confirmSheet('Отменить тренировку?',p.title+' — '+dWd(pd(k))+'. Напоминания о ней не придут. Вернуть можно в любой момент.','Отменить тренировку',function(){editDay(k,function(b){b.skip=true;delete b.movedTo;});toast('Тренировка отменена');});},
+  skipday:function(el){var k=el.dataset.d,p=dayPlan(pd(k));confirmSheet('Отменить тренировку?',p.title+' — '+dWd(pd(k))+'. Напоминания о ней не придут. Вернуть можно в любой момент.','Отменить тренировку',function(){editDay(k,function(b){b.pv=2;b.skip=true;delete b.movedTo;});toast('Тренировка отменена');});},
   unskip:function(el){var k=el.dataset.d,dd=S.data.days[k],to=dd&&dd.movedTo;editDay(k,function(b){b.skip=false;delete b.movedTo;});if(to)editDay(to,function(b){delete b.extra;});toast('Тренировка вернулась по плану');},
   unmove:function(el){var k=el.dataset.d,dd=S.data.days[k],from=dd&&dd.extra&&dd.extra.from;editDay(k,function(b){delete b.extra;});if(from)editDay(from,function(b){b.skip=false;delete b.movedTo;});toast('Тренировка вернулась на свой день');},
   non:function(){enablePush();},
@@ -1450,6 +1511,7 @@ var A={
 var CH={
   weight:function(el){var v=num(el.value);var d=el.dataset.date;if(v!=null&&(v<30||v>200)){toast('Проверь вес: '+el.value);return;}editDay(d,function(b){b.weight=v;});},
   set:function(el){var wk=activeWorkout();if(!wk)return;var i=Number(el.dataset.i),j=Number(el.dataset.j),f=el.dataset.f;var v=f==='rir'?(el.value===''?null:Number(el.value)):num(el.value);edit('workouts',wk.id,function(b){b.exercises[i].sets[j][f]=v;});},
+  bjcfg:function(){var t=$('#bc-time').value,m=Number($('#bc-min').value)||90;edit('meta','profile',function(b){b.bjj={time:t,min:m};});toast('Время сохранено, распорядок и напоминания перестроены');},
   ncfg:function(){var n=notifyCfg();n.pre=$('#nt-pre').value;n.day=$('#nt-day').value;saveNotify(n);if(n.on)syncPush(true).then(function(){var m=notifyCfg();toast(m.lastErr||'Время напоминаний сохранено');});else toast('Сохранено');},
   wnotes:function(el){var wk=activeWorkout();if(!wk)return;edit('workouts',wk.id,function(b){b.notes=el.value;});},
   import:function(el){
