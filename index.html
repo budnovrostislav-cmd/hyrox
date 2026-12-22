@@ -905,8 +905,9 @@ function nextStep(exId,o){
   else if(fail&&P&&miss(P)&&!P.adj&&inc&&W)res=R(lower(exId,W,0.9),'down','−10%: два раза подряд не вышло');
   else if(fail)res=hold('тот же вес: ещё одна попытка');
   else{
-    var T=work.slice(0,3),k=Math.min.apply(null,T.map(function(p){return p.at.length;}));
-    if(inc&&W&&T.length===3&&T.every(function(p){return p.W===W;})&&sum(T[0],k)<=sum(T[1],k)&&sum(T[1],k)<=sum(T[2],k))res=R(lower(exId,W,0.9),'down','−10% и новый разгон: 3 раза без роста');
+    /* Застой: три раза подряд после недели подбора нет ни повторов, ни запаса */
+    var T=work.filter(function(p){return !C||p.date>C.date;}).slice(0,3),score=function(p){return sum(p,k)+(p.rir!=null?p.rir:rir);},k=Math.min.apply(null,T.map(function(p){return p.at.length;}));
+    if(inc&&W&&T.length===3&&T.every(function(p){return p.W===W;})&&score(T[0])<=score(T[1])&&score(T[1])<=score(T[2]))res=R(lower(exId,W,0.9),'down','−10% и новый разгон: 3 раза без роста');
     else res=hold(inc?(L.rir>=4?'тот же вес, +3 повтора: было легко':'тот же вес, +1 повтор'):'чуть дольше, чем в прошлый раз');
   }
   if(ban&&res.act!=='down')res=o.lvl>1&&inc&&W&&!e.bw?held(lower(exId,W,0.95),'light','−5%: день облегчён'):held(W,'hold','без прибавки: '+(zone?'бережём — '+zone:'день облегчён'));
